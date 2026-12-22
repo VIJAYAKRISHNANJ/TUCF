@@ -62,12 +62,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] `npm test`: 14 of 14 pass; `npm run test:e2e`: 1 of 1 passes
   - [x] Database connections after using auth, jobs and subscription endpoints: **3 before → 1 after**
 
-### Phase 5 — Input validation `[ ]`
-- **Build:** Add `class-validator` and `class-transformer`. Turn on a global `ValidationPipe` with `whitelist: true`. Add rules to `RegisterDto`, `LoginDto`, `ApplyJobDto` and `UpgradeSubscriptionDto` (valid email, password of at least 8 characters, required fields).
-- **Learn:** DTOs, pipes, and why the server must never trust client input.
+### Phase 5 — Input validation `[x]`
+- **Build:** Added `class-validator` and `class-transformer`. A global `ValidationPipe` (`whitelist`, `transform`) is registered with `APP_PIPE` in `app.module.ts`, so tests use it too. Rules on `RegisterDto` (name required, valid email, password 8–72 characters), `LoginDto`, `ApplyJobDto` and `UpgradeSubscriptionDto` (STARTER or PRO, any case); text fields are trimmed. Restored NestJS's `.prettierrc`, which the zip was missing (lint problems ~400 → 79, the rest are older code).
+- **Learn:** DTOs, pipes, mass assignment, and why the server must never trust client input. Questions are in `notes/phase-05.md`.
 - **Test:**
-  - [ ] Registering with a bad email returns 400 with a clear message
-  - [ ] Extra unknown fields in a request body are stripped
+  - [x] Registering with a bad email returns 400 with a clear message
+  - [x] Extra unknown fields in a request body are stripped (`role: "PRO"` at sign-up still gives a FREE user)
+  - [x] `npm test`: 26 of 26 pass (12 new DTO tests); `npm run test:e2e`: 9 of 9 pass (8 new)
 
 ### Phase 6 — Testing foundation `[ ]`
 - **Build:** Create a separate test database (`.env.test`). Write unit tests for `AuthService` with Prisma mocked, and an e2e test (supertest) covering register → login.
@@ -240,7 +241,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [ ] Every error response has the same shape
 
 ### Phase 28 — Continuous integration `[ ]`
-- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps.
+- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. First clear the 79 remaining backend lint problems (mostly `any` types in older code, found in Phase 5), so the lint step can pass.
 - **Learn:** CI/CD concepts, YAML workflows, GitHub Actions service containers.
 - **Test:**
   - [ ] A green check on GitHub
@@ -272,3 +273,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 2 | 2026-12-22 | 2026-12-22 | Postgres 17 in Docker on port 5433; 6 migrations applied; no schema drift |
 | 3 | 2026-12-22 | 2026-12-22 | API runs; 13/13 unit + 1/1 e2e tests pass; fixed auth specs and start:prod path; trial 403 confirmed (Phase 8) |
 | 4 | 2026-12-22 | 2026-12-22 | Global PrismaModule; DB connections 3 → 1; singleton test added; 14/14 tests pass |
+| 5 | 2026-12-22 | 2026-12-22 | ValidationPipe + DTO rules; 26 unit + 9 e2e tests pass; .prettierrc restored |

@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 
 import { AppController } from './app.controller';
@@ -34,6 +35,17 @@ import { DashboardModule } from './dashboard/dashboard.module';
     DashboardModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Validate every request body against its DTO class.
+    // Registered here (not in main.ts) so e2e tests get the same rules as the real server.
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        whitelist: true, // drop any field the DTO does not declare
+        transform: true, // turn plain JSON into DTO instances, so @Transform runs
+      }),
+    },
+  ],
 })
 export class AppModule {}
