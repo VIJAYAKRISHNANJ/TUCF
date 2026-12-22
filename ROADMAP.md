@@ -26,13 +26,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part A — Foundation
 
-### Phase 1 — Repository setup `[ ]`
+### Phase 1 — Repository setup `[~]` (build and tests done; notes still to write)
 - **Build:** Copy `Backend/` and `Frontend/` from the zip into this folder. Add a `.gitignore` covering `node_modules/`, `dist/`, `.env` and `coverage/`. Add `Backend/.env.example` listing `DATABASE_URL`, `JWT_SECRET`, `ADZUNA_APP_ID` and `ADZUNA_API_KEY`, with no real values. Replace the default NestJS README with a short project README.
 - **Learn:** git basics (init, add, commit, push, branches), what `.gitignore` does, and why secrets never go into git.
 - **Test:**
-  - [ ] `git status` is clean after the commit
-  - [ ] `git ls-files | grep -E "\.env$|node_modules"` prints nothing
-  - [ ] The code is visible on GitHub
+  - [x] `git status` is clean after the commit
+  - [x] `git ls-files | grep -E "\.env$|node_modules"` prints nothing
+  - [x] The code is visible on GitHub
 
 ### Phase 2 — Database up `[ ]`
 - **Build:** Install PostgreSQL (locally or with Docker). Create a `tucf` database, set `DATABASE_URL` in `Backend/.env`, and run `npx prisma migrate dev`.
@@ -263,4 +263,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 | Phase | Started | Finished | Notes |
 |---|---|---|---|
-| 1 | | | |
+| 1 | 2026-12-22 | | Code pushed to GitHub (commit 5b30c13); notes pending |
