@@ -52,13 +52,15 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] `npm test`: 13 of 13 pass; `npm run test:e2e`: 1 of 1 passes
   - [x] `npm run start:prod` starts the built app
 
-### Phase 4 — One shared Prisma connection `[ ]`
-- **Build:** `PrismaService` is currently listed as a provider in several modules, which creates several database connections. Create a global `PrismaModule` that exports it and remove the duplicates.
-- **Learn:** singleton providers, `@Global()` modules, database connection pools.
+### Phase 4 — One shared Prisma connection `[x]`
+- **Build:** `PrismaService` was listed as a provider in 4 modules (App, Auth, Jobs, Subscription), each with its own connection pool. Created a global `prisma/prisma.module.ts`, removed the 4 duplicates, and made `PrismaService` close its pool on shutdown.
+- **Learn:** singleton providers, `@Global()` modules, database connection pools. Questions are in `notes/phase-04.md`.
 - **Test:**
-  - [ ] The app boots with no errors
-  - [ ] `grep -r "providers:.*PrismaService" src` matches only `PrismaModule`
-  - [ ] `npm test` still passes
+  - [x] The app boots with no errors
+  - [x] `grep -rn "providers:.*PrismaService" src prisma` matches only `PrismaModule`
+  - [x] New test `src/prisma-module.spec.ts` proves Jobs and Subscription share one instance (and fails if a duplicate is added back)
+  - [x] `npm test`: 14 of 14 pass; `npm run test:e2e`: 1 of 1 passes
+  - [x] Database connections after using auth, jobs and subscription endpoints: **3 before → 1 after**
 
 ### Phase 5 — Input validation `[ ]`
 - **Build:** Add `class-validator` and `class-transformer`. Turn on a global `ValidationPipe` with `whitelist: true`. Add rules to `RegisterDto`, `LoginDto`, `ApplyJobDto` and `UpgradeSubscriptionDto` (valid email, password of at least 8 characters, required fields).
@@ -269,3 +271,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 1 | 2026-12-22 | 2026-12-22 | Code pushed to GitHub (commit 5b30c13); notes skipped (already familiar) |
 | 2 | 2026-12-22 | 2026-12-22 | Postgres 17 in Docker on port 5433; 6 migrations applied; no schema drift |
 | 3 | 2026-12-22 | 2026-12-22 | API runs; 13/13 unit + 1/1 e2e tests pass; fixed auth specs and start:prod path; trial 403 confirmed (Phase 8) |
+| 4 | 2026-12-22 | 2026-12-22 | Global PrismaModule; DB connections 3 → 1; singleton test added; 14/14 tests pass |

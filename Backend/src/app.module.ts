@@ -9,7 +9,7 @@ import { UserModule } from './user/user.module';
 import { JobsModule } from './jobs/jobs.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaModule } from '../prisma/prisma.module';
 import { ResumeModule } from './resume/resume.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
 import { AtsModule } from './ats/ats.module';
@@ -21,6 +21,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     ConfigModule.forRoot({
       isGlobal: true, // makes env available everywhere
     }),
+    PrismaModule, // one shared database connection for the whole app
 
     AuthModule,
     UserModule,
@@ -33,7 +34,6 @@ import { DashboardModule } from './dashboard/dashboard.module';
     DashboardModule,
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService],
-  exports: [PrismaService], // important for using in other modules
+  providers: [AppService],
 })
 export class AppModule {}
