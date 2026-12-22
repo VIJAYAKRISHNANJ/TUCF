@@ -1,0 +1,266 @@
+# TUCF — 30-Phase Roadmap
+
+Career development platform: **NestJS + Prisma + PostgreSQL** backend, **React + Vite + Tailwind** frontend.
+
+## How every phase works
+
+Each phase follows the same loop. Don't start the next phase until every Test box is ticked.
+
+1. **Build:** write the code for the phase.
+2. **Learn:** study the concepts the phase uses, and write 3–5 lines of notes in `notes/phase-XX.md` in your own words.
+3. **Test:** run the checks listed. A phase is done only when they all pass.
+4. **Commit:** `git add . && git commit -m "Phase XX: <title>" && git push`.
+
+Status key: `[ ]` not started · `[~]` in progress · `[x]` done
+
+| Part | Phases | Goal |
+|---|---|---|
+| A. Foundation | 1–6 | Repo, database and backend running, with tests in place |
+| B. Auth & access | 7–8 | Secure login and correct plan rules |
+| C. Jobs | 9–11 | Reliable job search, saved jobs and applied jobs |
+| D. Frontend | 12–17 | Working React app connected to the backend |
+| E. Features | 18–24 | Resume, ATS, portfolio, roadmap |
+| F. Production | 25–30 | Payments, security, CI, deployment, final E2E |
+
+---
+
+## Part A — Foundation
+
+### Phase 1 — Repository setup `[ ]`
+- **Build:** Copy `Backend/` and `Frontend/` from the zip into this folder. Add a `.gitignore` covering `node_modules/`, `dist/`, `.env` and `coverage/`. Add `Backend/.env.example` listing `DATABASE_URL`, `JWT_SECRET`, `ADZUNA_APP_ID` and `ADZUNA_API_KEY`, with no real values. Replace the default NestJS README with a short project README.
+- **Learn:** git basics (init, add, commit, push, branches), what `.gitignore` does, and why secrets never go into git.
+- **Test:**
+  - [ ] `git status` is clean after the commit
+  - [ ] `git ls-files | grep -E "\.env$|node_modules"` prints nothing
+  - [ ] The code is visible on GitHub
+
+### Phase 2 — Database up `[ ]`
+- **Build:** Install PostgreSQL (locally or with Docker). Create a `tucf` database, set `DATABASE_URL` in `Backend/.env`, and run `npx prisma migrate dev`.
+- **Learn:** relational tables, primary and foreign keys, what a migration is, and the Prisma schema syntax.
+- **Test:**
+  - [ ] `npx prisma migrate status` reports the database is up to date
+  - [ ] `npx prisma studio` shows the `User`, `SavedJob` and `AppliedJob` tables
+
+### Phase 3 — Backend runs `[ ]`
+- **Build:** `npm install`, set a long random `JWT_SECRET`, then `npm run start:dev`.
+- **Learn:** NestJS building blocks (modules, controllers, providers), dependency injection, and the request lifecycle.
+- **Test:**
+  - [ ] `GET http://localhost:3000/` responds
+  - [ ] Swagger opens at `http://localhost:3000/api`
+  - [ ] `npm test` runs (fix or note any failing default specs)
+
+### Phase 4 — One shared Prisma connection `[ ]`
+- **Build:** `PrismaService` is currently listed as a provider in several modules, which creates several database connections. Create a global `PrismaModule` that exports it and remove the duplicates.
+- **Learn:** singleton providers, `@Global()` modules, database connection pools.
+- **Test:**
+  - [ ] The app boots with no errors
+  - [ ] `grep -r "providers:.*PrismaService" src` matches only `PrismaModule`
+  - [ ] `npm test` still passes
+
+### Phase 5 — Input validation `[ ]`
+- **Build:** Add `class-validator` and `class-transformer`. Turn on a global `ValidationPipe` with `whitelist: true`. Add rules to `RegisterDto`, `LoginDto`, `ApplyJobDto` and `UpgradeSubscriptionDto` (valid email, password of at least 8 characters, required fields).
+- **Learn:** DTOs, pipes, and why the server must never trust client input.
+- **Test:**
+  - [ ] Registering with a bad email returns 400 with a clear message
+  - [ ] Extra unknown fields in a request body are stripped
+
+### Phase 6 — Testing foundation `[ ]`
+- **Build:** Create a separate test database (`.env.test`). Write unit tests for `AuthService` with Prisma mocked, and an e2e test (supertest) covering register → login.
+- **Learn:** unit vs integration vs e2e tests, mocking, the Arrange–Act–Assert pattern.
+- **Test:**
+  - [ ] `npm test` is green
+  - [ ] `npm run test:e2e` is green
+  - [ ] `npm run test:cov` shows coverage for `auth/`
+
+## Part B — Auth & access
+
+### Phase 7 — Auth hardening `[ ]`
+- **Build:** Add `GET /auth/me`. Make emails case-insensitive (store them lowercased). Return the same error for a wrong email and a wrong password. Add `@nestjs/throttler` to the login route.
+- **Learn:** how a JWT is structured (header, payload, signature), bcrypt salting, brute-force protection.
+- **Test:**
+  - [ ] An e2e test of register → login → `/auth/me` returns the user without the password
+  - [ ] An expired or tampered token returns 401
+  - [ ] Too many login attempts return 429
+
+### Phase 8 — Plans and guards fixed `[ ]`
+- **Build:** Fix the trial bug: new users get a 2-day trial but stay on `FREE`, and `SubscriptionGuard` blocks `FREE`. Choose one rule (for example a `TRIAL` role, or allowing an active `FREE` subscription) and apply it everywhere. Create a reusable `@RequirePlan('STARTER')` decorator plus a guard, and use it in `ResumeController` in place of its inline check.
+- **Learn:** custom decorators, guard metadata (`Reflector`), keeping business rules in one place.
+- **Test:**
+  - [ ] Unit tests for the guard cover a trial user (allowed), an expired user (403), FREE (403), STARTER and PRO
+  - [ ] Resume export and ATS follow the same rule
+
+## Part C — Jobs
+
+### Phase 9 — Job search solid `[ ]`
+- **Build:** Get Adzuna API keys and add them to `.env`. Remove `GET /jobs/debug`, or protect it so it works only in development. Make the country and page size configurable. Replace the `console.log` calls with Nest's `Logger`.
+- **Learn:** calling external APIs, timeouts, error mapping, environment-based configuration.
+- **Test:**
+  - [ ] Unit tests for `AdzunaService` with axios mocked cover success, 401, 429, timeout and the empty-results fallback
+  - [ ] A real search for `react developer` in `chennai` returns jobs
+
+### Phase 10 — Saved and applied jobs, done right `[ ]`
+- **Build:** Add `@@unique([userId, jobId])` to `SavedJob` and `AppliedJob` with a migration. Add `DELETE /jobs/saved/:jobId`. Store `location` and `redirectUrl` too. Type the `job: any` body with a DTO.
+- **Learn:** composite unique constraints, migrating tables that already contain data, Prisma error codes (P2002).
+- **Test:**
+  - [ ] Saving the same job twice returns 409, not a duplicate row
+  - [ ] A user can't see or delete another user's saved jobs
+
+### Phase 11 — Caching and rate limits `[ ]`
+- **Build:** Cache search results (key = query + location + page) for 10 minutes with `@nestjs/cache-manager`. Add a global rate limit.
+- **Learn:** caching strategies, time-to-live (TTL), protecting your API quota.
+- **Test:**
+  - [ ] Repeating a search doesn't call Adzuna again (check the logs or a unit test)
+  - [ ] Exceeding the rate limit returns 429
+
+## Part D — Frontend
+
+### Phase 12 — Frontend skeleton `[ ]`
+- **Build:** The zip has no `src/` or `server/` folder. Restore them if you have the originals; otherwise create `src/main.tsx`, `App.tsx`, React Router, a layout with navbar, and the light/dark theme toggle already wired in `index.html`. Fix the port mismatch: point the Vite proxy at `http://localhost:3000` instead of 5000, and remove the `server` and `dev:full` scripts unless you restore `server/`.
+- **Learn:** React components, props, JSX, Vite, Tailwind utility classes.
+- **Test:**
+  - [ ] `npm run dev` opens at http://localhost:5173
+  - [ ] `npm run build` and `npm run lint` pass
+  - [ ] The theme toggle survives a page reload
+
+### Phase 13 — Login and register UI `[ ]`
+- **Build:** An axios client with an interceptor that adds the `Authorization` header and logs out on 401. Login and Register pages, an `AuthContext`, and protected routes.
+- **Learn:** `useState`, `useEffect`, Context, controlled forms, where to store tokens and the risks of each option.
+- **Test:**
+  - [ ] Add Vitest + React Testing Library, and test that the login form shows errors and calls the API
+  - [ ] Manual: register → login → refresh the page and stay logged in → log out
+
+### Phase 14 — Job search UI `[ ]`
+- **Build:** A search page with keyword and location inputs, result cards, pagination using `hasMore`, and loading, empty and error states.
+- **Learn:** fetching data in React, debouncing input, handling async UI states.
+- **Test:**
+  - [ ] Component tests with the API mocked cover the loading, results, empty and error states
+  - [ ] Manual: page 2 loads different jobs
+
+### Phase 15 — Saved and applied jobs UI `[ ]`
+- **Build:** Save, unsave and apply buttons on job cards, plus "Saved" and "Applied" pages.
+- **Learn:** optimistic UI updates, sharing state between pages.
+- **Test:**
+  - [ ] Saving shows immediately and is still there after a reload
+  - [ ] Saving the same job twice shows a friendly message
+
+### Phase 16 — Plans UI `[ ]`
+- **Build:** A pricing page (Free, Starter, Pro), a plan badge in the navbar showing subscription status and days left, and an "Upgrade required" screen when the API returns 403.
+- **Learn:** conditional rendering, feature gating on the client vs the server.
+- **Test:**
+  - [ ] A FREE user sees locked features
+  - [ ] After an upgrade (test endpoint for now), the badge changes without logging in again
+
+### Phase 17 — Real dashboard `[ ]`
+- **Build:** Replace the hardcoded dashboard numbers with real queries (counts of applied and saved jobs; the ATS, portfolio and roadmap values stay at 0 until those phases). Build a dashboard page with stat cards.
+- **Learn:** aggregate queries (`count`, `groupBy`), designing an API response for a UI.
+- **Test:**
+  - [ ] An e2e test applies to 2 jobs and checks the dashboard shows `jobsApplied: 2`
+
+## Part E — Features
+
+### Phase 18 — Resume backend `[ ]`
+- **Build:** A `Resume` model (userId, title, JSON sections for summary, education, experience, skills and projects) with a migration. CRUD endpoints in `ResumeService`.
+- **Learn:** JSON columns vs normalized tables, REST design (GET, POST, PATCH, DELETE).
+- **Test:**
+  - [ ] An e2e test covers create → update → list → delete
+  - [ ] A user can't read another user's resume
+
+### Phase 19 — Resume builder UI `[ ]`
+- **Build:** A multi-section form with a live preview and autosave.
+- **Learn:** complex form state, splitting a UI into components, `useReducer`.
+- **Test:**
+  - [ ] Edits are still there after a reload
+  - [ ] Component tests cover adding and removing an experience entry
+
+### Phase 20 — Resume PDF export `[ ]`
+- **Build:** Generate the PDF on the server with `pdfkit`, gated by `@RequirePlan('STARTER')` and returned as a download.
+- **Learn:** streams, content-type and content-disposition headers, generating files on the server.
+- **Test:**
+  - [ ] A STARTER user downloads a valid PDF; a FREE user gets 403
+  - [ ] The PDF opens and contains the user's name
+
+### Phase 21 — ATS analyzer backend `[ ]`
+- **Build:** `POST /ats/analyze` accepts a resume PDF (multer, 2 MB limit, PDF only) plus a job description. Extract the text with `pdf-parse` and score keyword overlap, returning a score, matched keywords and missing keywords.
+- **Learn:** file uploads, validating uploads safely, basic text processing (tokenizing, stop words).
+- **Test:**
+  - [ ] Unit tests for the scoring function on fixed sample texts give the expected scores
+  - [ ] Uploading a non-PDF or a too-large file is rejected
+
+### Phase 22 — ATS UI and smarter matching `[ ]`
+- **Build:** An upload page with a score gauge and keyword chips. Optionally add semantic matching with `@huggingface/transformers` embeddings. Save results so the dashboard can show the latest ATS score.
+- **Learn:** embeddings and cosine similarity (at a basic level), running ML models in JS.
+- **Test:**
+  - [ ] A resume that matches the job scores higher than an unrelated one
+  - [ ] The dashboard shows the latest ATS score
+
+### Phase 23 — Portfolio `[ ]`
+- **Build:** A `Portfolio` model (slug, bio, projects, links) with an editor, a public page at `/p/:slug` that needs no login, and a view counter.
+- **Learn:** public vs private routes, unique slugs, SEO basics (title and meta tags).
+- **Test:**
+  - [ ] The public page loads in a logged-out browser
+  - [ ] The view count goes up and appears on the dashboard
+  - [ ] Duplicate slugs are rejected
+
+### Phase 24 — Career roadmap `[ ]`
+- **Build:** `Roadmap` and `RoadmapStep` models, a few starter templates (for example Frontend Dev and Data Analyst), and the ability to tick steps off. Progress % feeds the dashboard.
+- **Learn:** one-to-many relations, seeding data (`prisma db seed`).
+- **Test:**
+  - [ ] Seeding creates the templates
+  - [ ] Ticking 3 of 10 steps shows 30% on the dashboard
+
+## Part F — Production
+
+### Phase 25 — Real payments `[ ]`
+- **Build:** At the moment any logged-in user can call `POST /subscription/upgrade/pro` and get PRO for free. Integrate a payment provider in **test mode** (for example Razorpay or Stripe). Upgrade the user only after the provider's webhook has been signature-verified. Remove or lock down the direct upgrade endpoints.
+- **Learn:** payment flows, webhooks, signature verification, idempotency (a webhook arriving twice must not double-upgrade).
+- **Test:**
+  - [ ] A test-mode payment upgrades the plan
+  - [ ] A webhook with a tampered signature is rejected
+  - [ ] Replaying the same webhook changes nothing
+  - [ ] Calling the old upgrade endpoint directly no longer works
+
+### Phase 26 — Security hardening `[ ]`
+- **Build:** Add `helmet`, read the allowed CORS origins from env, check that `JWT_SECRET` is long enough at startup, add password reset (a token with an expiry), and remove logs that print user data.
+- **Learn:** the OWASP Top 10 (basics), CORS, security headers, `npm audit`.
+- **Test:**
+  - [ ] `npm audit` has no high or critical issues (or each one has a written reason)
+  - [ ] Response headers include the helmet defaults
+  - [ ] The password reset token works once, then expires
+
+### Phase 27 — Errors, logging and health `[ ]`
+- **Build:** A global exception filter with a consistent error format, structured logging, a `GET /health` endpoint that checks the database, and graceful shutdown.
+- **Learn:** observability basics, log levels, what health checks are used for.
+- **Test:**
+  - [ ] `/health` returns 200 normally and an error when the database is stopped
+  - [ ] Every error response has the same shape
+
+### Phase 28 — Continuous integration `[ ]`
+- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps.
+- **Learn:** CI/CD concepts, YAML workflows, GitHub Actions service containers.
+- **Test:**
+  - [ ] A green check on GitHub
+  - [ ] A deliberately broken test turns the check red (then revert it)
+
+### Phase 29 — Docker and deployment `[ ]`
+- **Build:** Dockerfiles for the backend and frontend, plus a `docker-compose.yml` with Postgres, backend and frontend. Deploy to a host of your choice, with secrets set on the server rather than in git.
+- **Learn:** containers, images vs containers, environment-specific config, HTTPS and domains.
+- **Test:**
+  - [ ] `docker compose up` runs the whole stack locally
+  - [ ] The live URL works: register, search and save a job
+  - [ ] Production migrations ran with `prisma migrate deploy`
+
+### Phase 30 — Final E2E, polish and docs `[ ]`
+- **Build:** Playwright end-to-end tests for the full journey (register → search → save → build resume → ATS → upgrade with a test payment → export PDF). Do a performance pass (lazy routes, database indexes). Write a complete README with setup steps, architecture and screenshots.
+- **Learn:** browser end-to-end testing, Lighthouse, writing documentation for others.
+- **Test:**
+  - [ ] Playwright suite is green locally and in CI
+  - [ ] Lighthouse score of at least 80 for performance and accessibility
+  - [ ] A friend can set up the project from the README alone
+
+---
+
+## Progress log
+
+| Phase | Started | Finished | Notes |
+|---|---|---|---|
+| 1 | | | |
