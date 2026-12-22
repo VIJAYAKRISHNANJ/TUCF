@@ -6,6 +6,12 @@ export const Trim = () =>
     typeof value === 'string' ? value.trim() : value,
   );
 
+/** Trims and lower-cases a string field (emails are case-insensitive). */
+export const ToLowerCase = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  );
+
 /** Upper-cases a string field before validation (e.g. "pro" -> "PRO"). */
 export const ToUpperCase = () =>
   Transform(({ value }: { value: unknown }) =>

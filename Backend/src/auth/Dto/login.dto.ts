@@ -1,8 +1,8 @@
 import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { Trim } from '../../common/transforms';
+import { ToLowerCase } from '../../common/transforms';
 
 export class LoginDto {
-  @Trim()
+  @ToLowerCase() // "Asha@Mail.com" and "asha@mail.com" are the same account
   @IsEmail({}, { message: 'email must be a valid email address' })
   @MaxLength(254)
   email: string;

@@ -81,13 +81,15 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part B — Auth & access
 
-### Phase 7 — Auth hardening `[ ]`
-- **Build:** Add `GET /auth/me`. Make emails case-insensitive (store them lowercased). Return the same error for a wrong email and a wrong password. Add `@nestjs/throttler` to the login route.
-- **Learn:** how a JWT is structured (header, payload, signature), bcrypt salting, brute-force protection.
+### Phase 7 — Auth hardening `[x]`
+- **Build:** Added `GET /auth/me`. Emails are lower-cased at sign-up and login (`@ToLowerCase()`), plus a migration that lower-cases existing ones. Wrong email and wrong password already shared one error. `@nestjs/throttler` limits login to 5 attempts per minute per address. Typed `req.user` (`AuthenticatedUser`) and the JWT payload.
+- **Learn:** how a JWT is structured (header, payload, signature), bcrypt salting, brute-force protection. Questions are in `notes/phase-07.md`.
 - **Test:**
-  - [ ] An e2e test of register → login → `/auth/me` returns the user without the password
-  - [ ] An expired or tampered token returns 401
-  - [ ] Too many login attempts return 429
+  - [x] An e2e test of register → login → `/auth/me` returns the user without the password
+  - [x] An expired, tampered (payload or signature) or deleted-user token returns 401
+  - [x] The 6th login attempt in a minute returns 429, even with the right password
+  - [x] `Case.User@Test.LOCAL` signs up as lower case, logs in in any case, and can't register twice
+  - [x] `npm test`: 31 of 31; `npm run test:e2e`: 29 of 29
 
 ### Phase 8 — Plans and guards fixed `[ ]`
 - **Build:** Fix the trial bug: new users get a 2-day trial but stay on `FREE`, and `SubscriptionGuard` blocks `FREE`. Choose one rule (for example a `TRIAL` role, or allowing an active `FREE` subscription) and apply it everywhere. Create a reusable `@RequirePlan('STARTER')` decorator plus a guard, and use it in `ResumeController` in place of its inline check.
@@ -276,3 +278,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 4 | 2026-12-22 | 2026-12-22 | Global PrismaModule; DB connections 3 → 1; singleton test added; 14/14 tests pass |
 | 5 | 2026-12-22 | 2026-12-22 | ValidationPipe + DTO rules; 26 unit + 9 e2e tests pass; .prettierrc restored |
 | 6 | 2026-12-22 | 2026-12-22 | tucf_test DB with wipe guard; AuthService 100% covered; 31 unit + 20 e2e pass |
+| 7 | 2026-12-22 | 2026-12-22 | /auth/me; case-insensitive emails; login limited to 5/min; token tests; 31 unit + 29 e2e pass |

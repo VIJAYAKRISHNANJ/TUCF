@@ -5,7 +5,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { Trim } from '../../common/transforms';
+import { ToLowerCase, Trim } from '../../common/transforms';
 
 export class RegisterDto {
   @Trim()
@@ -14,7 +14,7 @@ export class RegisterDto {
   @MaxLength(100)
   name: string;
 
-  @Trim()
+  @ToLowerCase() // "Asha@Mail.com" and "asha@mail.com" are the same account
   @IsEmail({}, { message: 'email must be a valid email address' })
   @MaxLength(254)
   email: string;

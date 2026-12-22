@@ -41,7 +41,7 @@ The test setup refuses to run on any database whose name does not end in `_test`
 
 | Module | Routes | Status |
 |---|---|---|
-| auth | `POST /auth/register`, `POST /auth/login` | Working |
+| auth | `POST /auth/register`, `POST /auth/login` (5 per minute), `GET /auth/me` | Working |
 | jobs | `GET /jobs/search`, saved / applied jobs | Working (Adzuna API) |
 | subscription | `/subscription/upgrade`, `/subscription/status` | Working (no payment yet) |
 | dashboard | `GET /dashboard` | Placeholder data |
