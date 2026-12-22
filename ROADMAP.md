@@ -42,13 +42,15 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] The `User`, `SavedJob` and `AppliedJob` tables exist (`\dt` in psql, or `npx prisma studio`)
   - [x] `npx prisma migrate diff` finds no difference between the database and `schema.prisma`
 
-### Phase 3 — Backend runs `[ ]`
-- **Build:** `npm install`, set a long random `JWT_SECRET`, then `npm run start:dev`.
-- **Learn:** NestJS building blocks (modules, controllers, providers), dependency injection, and the request lifecycle.
+### Phase 3 — Backend runs `[x]`
+- **Build:** `npm install`, set a long random `JWT_SECRET`, then `npm run start:dev`. Fixed the 2 failing auth specs (they now use mock `PrismaService`, `JwtService` and `AuthService`) and the `start:prod` path (`dist/src/main`, because `prisma/` outside `src/` shifts the build output).
+- **Learn:** NestJS building blocks (modules, controllers, providers), dependency injection, and the request lifecycle. Questions are in `notes/phase-03.md`.
 - **Test:**
-  - [ ] `GET http://localhost:3000/` responds
-  - [ ] Swagger opens at `http://localhost:3000/api`
-  - [ ] `npm test` runs (fix or note any failing default specs)
+  - [x] `GET http://localhost:3000/` responds (200)
+  - [x] Swagger opens at `http://localhost:3000/api` (18 routes)
+  - [x] Register → login → token works; wrong password and missing token return 401
+  - [x] `npm test`: 13 of 13 pass; `npm run test:e2e`: 1 of 1 passes
+  - [x] `npm run start:prod` starts the built app
 
 ### Phase 4 — One shared Prisma connection `[ ]`
 - **Build:** `PrismaService` is currently listed as a provider in several modules, which creates several database connections. Create a global `PrismaModule` that exports it and remove the duplicates.
@@ -266,3 +268,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 |---|---|---|---|
 | 1 | 2026-12-22 | 2026-12-22 | Code pushed to GitHub (commit 5b30c13); notes skipped (already familiar) |
 | 2 | 2026-12-22 | 2026-12-22 | Postgres 17 in Docker on port 5433; 6 migrations applied; no schema drift |
+| 3 | 2026-12-22 | 2026-12-22 | API runs; 13/13 unit + 1/1 e2e tests pass; fixed auth specs and start:prod path; trial 403 confirmed (Phase 8) |
