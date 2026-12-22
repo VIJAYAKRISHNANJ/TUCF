@@ -15,6 +15,17 @@ npm run start:dev
 
 Swagger docs: http://localhost:3000/api
 
+## Tests
+
+Unit tests (`npm test`) need nothing running. End-to-end tests (`npm run test:e2e`) use a **separate `tucf_test` database** that they empty before every run, so your development data is never touched. Set it up once:
+
+```bash
+docker exec tucf-postgres psql -U tucf -d postgres -c "CREATE DATABASE tucf_test;"
+cp .env.test.example .env.test    # same password as .env, database tucf_test
+```
+
+The test setup refuses to run on any database whose name does not end in `_test`.
+
 ## Scripts
 
 | Command | What it does |

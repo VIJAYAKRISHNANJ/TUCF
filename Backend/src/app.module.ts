@@ -21,6 +21,10 @@ import { DashboardModule } from './dashboard/dashboard.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true, // makes env available everywhere
+      // Jest sets NODE_ENV=test, so tests read .env.test first (separate tucf_test
+      // database); the first file that defines a variable wins.
+      envFilePath:
+        process.env.NODE_ENV === 'test' ? ['.env.test', '.env'] : ['.env'],
     }),
     PrismaModule, // one shared database connection for the whole app
 

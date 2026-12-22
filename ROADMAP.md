@@ -70,13 +70,14 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Extra unknown fields in a request body are stripped (`role: "PRO"` at sign-up still gives a FREE user)
   - [x] `npm test`: 26 of 26 pass (12 new DTO tests); `npm run test:e2e`: 9 of 9 pass (8 new)
 
-### Phase 6 — Testing foundation `[ ]`
-- **Build:** Create a separate test database (`.env.test`). Write unit tests for `AuthService` with Prisma mocked, and an e2e test (supertest) covering register → login.
-- **Learn:** unit vs integration vs e2e tests, mocking, the Arrange–Act–Assert pattern.
+### Phase 6 — Testing foundation `[x]`
+- **Build:** Separate `tucf_test` database (`.env.test`, loaded when `NODE_ENV=test`). `test/global-setup.ts` migrates and empties it before every e2e run, and refuses any database not named `*_test`. 7 `AuthService` unit tests with Prisma mocked; e2e auth journey (register → duplicate 409 → login → protected route).
+- **Learn:** unit vs integration vs e2e tests, mocking, the Arrange–Act–Assert pattern. Questions are in `notes/phase-06.md`.
 - **Test:**
-  - [ ] `npm test` is green
-  - [ ] `npm run test:e2e` is green
-  - [ ] `npm run test:cov` shows coverage for `auth/`
+  - [x] `npm test` is green (31 of 31)
+  - [x] `npm run test:e2e` is green (20 of 20) and writes only to `tucf_test`
+  - [x] `npm run test:cov` shows `auth.service.ts` at 100% of lines
+  - [x] The wipe guard refuses `tucf`, `tucf_testing` and `production` (unit-tested)
 
 ## Part B — Auth & access
 
@@ -274,3 +275,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 3 | 2026-12-22 | 2026-12-22 | API runs; 13/13 unit + 1/1 e2e tests pass; fixed auth specs and start:prod path; trial 403 confirmed (Phase 8) |
 | 4 | 2026-12-22 | 2026-12-22 | Global PrismaModule; DB connections 3 → 1; singleton test added; 14/14 tests pass |
 | 5 | 2026-12-22 | 2026-12-22 | ValidationPipe + DTO rules; 26 unit + 9 e2e tests pass; .prettierrc restored |
+| 6 | 2026-12-22 | 2026-12-22 | tucf_test DB with wipe guard; AuthService 100% covered; 31 unit + 20 e2e pass |
