@@ -1,0 +1,29 @@
+# Local development database for TUCF.
+# Start:  docker compose up -d
+# Stop:   docker compose down        (data is kept in the tucf_pgdata volume)
+# Wipe:   docker compose down -v     (deletes all database data)
+#
+# Values come from the .env file next to this one (copy .env.example to .env).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: tucf-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Host port 5433 (not 5432) because a Windows-installed PostgreSQL already uses 5432.
+      - "5433:5432"
+    volumes:
+      - tucf_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  tucf_pgdata:

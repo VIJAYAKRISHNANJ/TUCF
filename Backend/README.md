@@ -4,10 +4,12 @@ NestJS API for the TUCF career platform.
 
 ## Setup
 
+Start the database first from the project root: `docker compose up -d` (PostgreSQL on port 5433).
+
 ```bash
 cp .env.example .env    # fill in DATABASE_URL, JWT_SECRET, ADZUNA_APP_ID, ADZUNA_API_KEY
 npm install
-npx prisma migrate dev
+npx prisma migrate deploy
 npm run start:dev
 ```
 

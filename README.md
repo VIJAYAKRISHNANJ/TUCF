@@ -11,13 +11,22 @@ The project is being built in 30 phases, each with Build, Learn and Test steps: 
 
 ## Getting started
 
+### Database (Docker)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) running.
+
+```bash
+cp .env.example .env    # set POSTGRES_PASSWORD
+docker compose up -d    # PostgreSQL 17 on localhost:5433
+```
+
 ### Backend
 
 ```bash
 cd Backend
-cp .env.example .env    # then fill in the values
+cp .env.example .env    # use the same password in DATABASE_URL
 npm install
-npx prisma migrate dev
+npx prisma migrate deploy
 npm run start:dev
 ```
 

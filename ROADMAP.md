@@ -26,7 +26,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part A — Foundation
 
-### Phase 1 — Repository setup `[~]` (build and tests done; notes still to write)
+### Phase 1 — Repository setup `[x]`
 - **Build:** Copy `Backend/` and `Frontend/` from the zip into this folder. Add a `.gitignore` covering `node_modules/`, `dist/`, `.env` and `coverage/`. Add `Backend/.env.example` listing `DATABASE_URL`, `JWT_SECRET`, `ADZUNA_APP_ID` and `ADZUNA_API_KEY`, with no real values. Replace the default NestJS README with a short project README.
 - **Learn:** git basics (init, add, commit, push, branches), what `.gitignore` does, and why secrets never go into git.
 - **Test:**
@@ -34,12 +34,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] `git ls-files | grep -E "\.env$|node_modules"` prints nothing
   - [x] The code is visible on GitHub
 
-### Phase 2 — Database up `[ ]`
-- **Build:** Install PostgreSQL (locally or with Docker). Create a `tucf` database, set `DATABASE_URL` in `Backend/.env`, and run `npx prisma migrate dev`.
-- **Learn:** relational tables, primary and foreign keys, what a migration is, and the Prisma schema syntax.
+### Phase 2 — Database up `[x]`
+- **Build:** Run PostgreSQL 17 in Docker (`docker compose up -d`, host port **5433**, because a Windows-installed PostgreSQL already uses 5432). Set `DATABASE_URL` in `Backend/.env`, add `dotenv` (Prisma's config needs it), and apply the 6 migrations with `npx prisma migrate deploy`.
+- **Learn:** Docker images, containers and volumes; relational tables, primary and foreign keys; what a migration is; the Prisma schema syntax. Questions are in `notes/phase-02.md`.
 - **Test:**
-  - [ ] `npx prisma migrate status` reports the database is up to date
-  - [ ] `npx prisma studio` shows the `User`, `SavedJob` and `AppliedJob` tables
+  - [x] `npx prisma migrate status` reports the database is up to date
+  - [x] The `User`, `SavedJob` and `AppliedJob` tables exist (`\dt` in psql, or `npx prisma studio`)
+  - [x] `npx prisma migrate diff` finds no difference between the database and `schema.prisma`
 
 ### Phase 3 — Backend runs `[ ]`
 - **Build:** `npm install`, set a long random `JWT_SECRET`, then `npm run start:dev`.
@@ -263,4 +264,5 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 | Phase | Started | Finished | Notes |
 |---|---|---|---|
-| 1 | 2026-12-22 | | Code pushed to GitHub (commit 5b30c13); notes pending |
+| 1 | 2026-12-22 | 2026-12-22 | Code pushed to GitHub (commit 5b30c13); notes skipped (already familiar) |
+| 2 | 2026-12-22 | 2026-12-22 | Postgres 17 in Docker on port 5433; 6 migrations applied; no schema drift |
