@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { Layout } from './components/Layout';
+import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
 import { JobsPage } from './pages/JobsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -39,7 +40,7 @@ export default function App() {
           path="dashboard"
           element={
             <ProtectedRoute>
-              <PlaceholderPage title="Dashboard" phase={17} />
+              <DashboardPage />
             </ProtectedRoute>
           }
         />

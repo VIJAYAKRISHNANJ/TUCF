@@ -27,7 +27,9 @@ function results(page: number, overrides: Partial<SearchResponse> = {}) {
 }
 
 describe('JobsPage', () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => {
+    get.mockReset();
+  });
 
   it('asks for a search first and does not call the API', () => {
     renderPage(<JobsPage />, { path: '/jobs', route: '/jobs' });

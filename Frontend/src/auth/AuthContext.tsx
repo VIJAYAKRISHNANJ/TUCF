@@ -1,9 +1,13 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
+import { statusOf } from '../lib/errors';
 import { LOGOUT_EVENT, tokenStore } from '../lib/token';
 import type { User } from './types';
 
-type Status = 'loading' | 'authenticated' | 'anonymous';
+/** offline = we have a token but cannot reach the API; we keep the token and retry. */
+type Status = 'loading' | 'authenticated' | 'anonymous' | 'offline';
+
+const RETRY_MS = 5_000;
 
 export type AuthValue = {
   user: User | null;
@@ -32,8 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data } = await api.get<User>('/auth/me');
       setUser(data);
       setStatus('authenticated');
-    } catch {
-      logout();
+    } catch (error) {
+      // Only a 401 means the token is bad. A network error or a 5xx (server
+      // restarting, database down) must not log the user out.
+      if (statusOf(error) === 401) logout();
+      else setStatus('offline');
     }
   }, [logout]);
 
@@ -41,6 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (tokenStore.get()) void refreshUser();
   }, [refreshUser]);
+
+  // While offline, try again every few seconds.
+  useEffect(() => {
+    if (status !== 'offline') return;
+    const timer = setTimeout(() => void refreshUser(), RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [status, refreshUser]);
 
   // The API client fires this when a request gets 401.
   useEffect(() => {

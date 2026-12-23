@@ -164,11 +164,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] After an upgrade (test endpoint for now), the badge changes without logging in again (component test; in the browser: Free · Upgrade → Starter · 30 days left, `/ats` opens)
   - [x] 29 frontend tests pass
 
-### Phase 17 — Real dashboard `[ ]`
-- **Build:** Replace the hardcoded dashboard numbers with real queries (counts of applied and saved jobs; the ATS, portfolio and roadmap values stay at 0 until those phases). Build a dashboard page with stat cards.
-- **Learn:** aggregate queries (`count`, `groupBy`), designing an API response for a UI.
+### Phase 17 — Real dashboard `[x]`
+- **Build:** `DashboardService` counts saved and applied jobs, applications in the last 7 days (in one `$transaction`), the top 3 companies (`groupBy`) and the 5 latest applications, plus plan, trial and days left; ATS, portfolio and roadmap stay 0 until their phases. Dashboard page with stat cards; Free sees basic counts, paid users also see recent applications and top companies; tool tiles show a lock when not in the plan. Fixed: only a 401 logs you out now; a server or database outage shows "Cannot reach the server. Retrying…". Fixed a test pattern (`beforeEach(() => x.mockReset())` returns a function that Vitest runs as cleanup).
+- **Learn:** aggregate queries (`count`, `groupBy`), designing an API response for a UI. Questions are in `notes/phase-17.md`.
 - **Test:**
-  - [ ] An e2e test applies to 2 jobs and checks the dashboard shows `jobsApplied: 2`
+  - [x] An e2e test applies to 2 jobs and checks the dashboard shows `jobsApplied: 2` (plus saved count, last 7 days, top company, newest first)
+  - [x] Unit tests for the service (3) and the page (2); offline vs 401 tests (2); backend 73 unit + 65 e2e, frontend 33; checked in the browser
 
 ## Part E — Features
 
@@ -293,3 +294,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 14 | 2026-12-23 | 2026-12-23 | Jobs page with loading/empty/error states and paging; search kept in the URL; 16 frontend tests |
 | 15 | 2026-12-23 | 2026-12-23 | Save/unsave/apply buttons with optimistic updates; Saved and Applied pages; 22 frontend tests |
 | 16 | 2026-12-23 | 2026-12-23 | Pricing page, plan badge with days left, FeatureGate/Upgrade required; 29 frontend tests |
+| 17 | 2026-12-23 | 2026-12-23 | Real dashboard counts (count, groupBy); stat cards; outage no longer logs out; 73+65 backend, 33 frontend tests |

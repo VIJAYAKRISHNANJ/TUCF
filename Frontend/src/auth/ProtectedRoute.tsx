@@ -10,6 +10,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return <p className="text-slate-500">Loading…</p>;
   }
+  if (status === 'offline') {
+    return <p role="status" className="text-slate-500">Cannot reach the server. Retrying…</p>;
+  }
   if (status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
