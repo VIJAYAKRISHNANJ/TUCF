@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
+import { PlanBadge } from '../plans/PlanBadge';
 import { ThemeToggle } from './ThemeToggle';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -20,7 +21,10 @@ export function Navbar() {
         { to: '/applied', label: 'Applied' },
         { to: '/dashboard', label: 'Dashboard' },
       ]
-    : [{ to: '/jobs', label: 'Jobs' }];
+    : [
+        { to: '/jobs', label: 'Jobs' },
+        { to: '/pricing', label: 'Plans' },
+      ];
 
   return (
     <header className="border-b border-slate-200 dark:border-slate-800">
@@ -36,6 +40,7 @@ export function Navbar() {
         <div className="ml-auto flex items-center gap-1">
           {user ? (
             <>
+              <PlanBadge />
               <span className="hidden px-2 text-sm text-slate-500 sm:inline">{user.name}</span>
               <button
                 type="button"

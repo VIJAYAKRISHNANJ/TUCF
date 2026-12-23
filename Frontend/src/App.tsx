@@ -7,6 +7,8 @@ import { LoginPage } from './pages/LoginPage';
 import { MyJobsPage } from './pages/MyJobsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { PricingPage } from './pages/PricingPage';
+import { FeatureGate } from './plans/FeatureGate';
 import { RegisterPage } from './pages/RegisterPage';
 
 export default function App() {
@@ -38,6 +40,38 @@ export default function App() {
           element={
             <ProtectedRoute>
               <PlaceholderPage title="Dashboard" phase={17} />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="pricing" element={<PricingPage />} />
+        {/* Paid tools: built in later phases; locked for Free users today. */}
+        <Route
+          path="ats"
+          element={
+            <ProtectedRoute>
+              <FeatureGate feature="ats">
+                <PlaceholderPage title="ATS analyzer" phase={22} />
+              </FeatureGate>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="portfolio"
+          element={
+            <ProtectedRoute>
+              <FeatureGate feature="portfolio">
+                <PlaceholderPage title="Portfolio" phase={23} />
+              </FeatureGate>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="roadmaps"
+          element={
+            <ProtectedRoute>
+              <FeatureGate feature="roadmaps">
+                <PlaceholderPage title="Career roadmaps" phase={24} />
+              </FeatureGate>
             </ProtectedRoute>
           }
         />

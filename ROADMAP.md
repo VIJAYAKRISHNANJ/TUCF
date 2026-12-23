@@ -156,12 +156,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Saving shows immediately and is still there after a reload (component test with a never-answering API; in the browser: saved, reloaded `/saved`, unsaved, reloaded — gone)
   - [x] Saving the same job twice shows a friendly message (409 test); a failed save is undone; Apply → Applied (6 tests; 22 frontend tests in all)
 
-### Phase 16 — Plans UI `[ ]`
-- **Build:** A pricing page (Free, Starter, Pro), a plan badge in the navbar showing subscription status and days left, and an "Upgrade required" screen when the API returns 403.
-- **Learn:** conditional rendering, feature gating on the client vs the server.
+### Phase 16 — Plans UI `[x]`
+- **Build:** `SubscriptionContext` (GET `/subscription/status`, `refresh`, test `upgrade`). `/pricing` with the FRD plan table, your plan or trial marked, upgrade buttons (no downgrade from Pro). `PlanBadge` in the navbar with days left. `FeatureGate` + `UpgradeRequired` lock the paid tools; `/ats`, `/portfolio` and `/roadmaps` are gated placeholders until their phases.
+- **Learn:** conditional rendering, feature gating on the client vs the server. Questions are in `notes/phase-16.md`.
 - **Test:**
-  - [ ] A FREE user sees locked features
-  - [ ] After an upgrade (test endpoint for now), the badge changes without logging in again
+  - [x] A FREE user sees locked features; a trial user gets Starter features but not Pro (component tests; in the browser: trial ended → `/ats` shows Upgrade required)
+  - [x] After an upgrade (test endpoint for now), the badge changes without logging in again (component test; in the browser: Free · Upgrade → Starter · 30 days left, `/ats` opens)
+  - [x] 29 frontend tests pass
 
 ### Phase 17 — Real dashboard `[ ]`
 - **Build:** Replace the hardcoded dashboard numbers with real queries (counts of applied and saved jobs; the ATS, portfolio and roadmap values stay at 0 until those phases). Build a dashboard page with stat cards.
@@ -291,3 +292,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 13 | 2026-12-23 | 2026-12-23 | AuthContext, protected routes, login/register pages, 401 auto-logout; 9 frontend tests; manual flow checked |
 | 14 | 2026-12-23 | 2026-12-23 | Jobs page with loading/empty/error states and paging; search kept in the URL; 16 frontend tests |
 | 15 | 2026-12-23 | 2026-12-23 | Save/unsave/apply buttons with optimistic updates; Saved and Applied pages; 22 frontend tests |
+| 16 | 2026-12-23 | 2026-12-23 | Pricing page, plan badge with days left, FeatureGate/Upgrade required; 29 frontend tests |

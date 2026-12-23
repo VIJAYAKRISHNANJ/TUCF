@@ -4,15 +4,18 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './auth/AuthContext';
 import { MyJobsProvider } from './jobs/MyJobsContext';
+import { SubscriptionProvider } from './plans/SubscriptionContext';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <MyJobsProvider>
-          <App />
-        </MyJobsProvider>
+        <SubscriptionProvider>
+          <MyJobsProvider>
+            <App />
+          </MyJobsProvider>
+        </SubscriptionProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
