@@ -1,10 +1,9 @@
-import { Controller, Post, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/auth.guard';
-import { SubscriptionGuard } from '../common/guard/subscription.guard';
+import { Controller, Post } from '@nestjs/common';
+import { RequirePlan } from '../common/require-plan.decorator';
 
 @Controller('portfolio')
 export class PortfolioController {
-  @UseGuards(JwtAuthGuard, SubscriptionGuard)
+  @RequirePlan('STARTER')
   @Post('generate')
   generatePortfolio() {
     return {

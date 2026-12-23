@@ -44,5 +44,7 @@ The test setup refuses to run on any database whose name does not end in `_test`
 | auth | `POST /auth/register`, `POST /auth/login` (5 per minute), `GET /auth/me` | Working |
 | jobs | `GET /jobs/search`, saved / applied jobs | Working (Adzuna API) |
 | subscription | `/subscription/upgrade`, `/subscription/status` | Working (no payment yet) |
-| dashboard | `GET /dashboard` | Placeholder data |
-| resume, ats, portfolio, roadmap | — | Stubs |
+| dashboard | `GET /dashboard` (any logged-in user) | Placeholder data |
+| resume, ats, portfolio, roadmap | `POST /resume/export`, `/ats/analyze`, `/portfolio/generate`, `/roadmap/generate` | Stubs, protected by `@RequirePlan('STARTER')` |
+
+**Plans:** `getEffectivePlan()` in `src/common/plans.ts` is the only place that decides a user's plan. A new user gets a 2-day trial that counts as STARTER. Mark a paid route with `@RequirePlan('STARTER')` or `@RequirePlan('PRO')`: no token gives 401, a lower plan gives 403.

@@ -6,12 +6,15 @@ import {
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { getEffectivePlan } from '../common/plans';
 
 @Injectable()
 export class SubscriptionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private normalizePlan(plan: string | null | undefined): 'STARTER' | 'PRO' | null {
+  private normalizePlan(
+    plan: string | null | undefined,
+  ): 'STARTER' | 'PRO' | null {
     if (!plan) {
       return null;
     }
@@ -38,15 +41,6 @@ export class SubscriptionService {
         subscriptionEnd: true,
       },
     });
-  }
-
-  private isActive(subscriptionEnd: Date | null) {
-    if (!subscriptionEnd || Number.isNaN(subscriptionEnd.getTime())) {
-      return false;
-    }
-
-    const now = new Date();
-    return subscriptionEnd > now;
   }
 
   private isExpired(subscriptionEnd: Date | null) {
@@ -192,14 +186,9 @@ export class SubscriptionService {
     }
 
     const currentRole = this.normalizeRole(user.role);
-    const isActive = this.isActive(user.subscriptionEnd);
-    const effectiveRole = isActive ? currentRole : Role.FREE;
-
-    console.log('[SUBSCRIPTION]', {
-      userId,
-      currentRole,
+    const { plan, isTrial, isActive } = getEffectivePlan({
+      role: currentRole,
       subscriptionEnd: user.subscriptionEnd,
-      isActive,
     });
 
     if (this.isExpired(user.subscriptionEnd) && currentRole !== Role.FREE) {
@@ -210,7 +199,10 @@ export class SubscriptionService {
     }
 
     return {
-      role: effectiveRole,
+      // role = what is stored; plan = what the user can use now (trial = STARTER)
+      role: isActive ? currentRole : Role.FREE,
+      plan,
+      isTrial,
       subscriptionStart: user.subscriptionStart,
       isActive,
       subscriptionEnd: user.subscriptionEnd,

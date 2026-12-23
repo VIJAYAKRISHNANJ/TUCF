@@ -91,12 +91,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] `Case.User@Test.LOCAL` signs up as lower case, logs in in any case, and can't register twice
   - [x] `npm test`: 31 of 31; `npm run test:e2e`: 29 of 29
 
-### Phase 8 — Plans and guards fixed `[ ]`
-- **Build:** Fix the trial bug: new users get a 2-day trial but stay on `FREE`, and `SubscriptionGuard` blocks `FREE`. Choose one rule (for example a `TRIAL` role, or allowing an active `FREE` subscription) and apply it everywhere. Create a reusable `@RequirePlan('STARTER')` decorator plus a guard, and use it in `ResumeController` in place of its inline check.
-- **Learn:** custom decorators, guard metadata (`Reflector`), keeping business rules in one place.
+### Phase 8 — Plans and guards fixed `[x]`
+- **Build:** One rule, `getEffectivePlan()` in `src/common/plans.ts`: STARTER or PRO with a future end date keep their plan; FREE with a future end date is a trial and counts as STARTER; anything else is FREE. `@RequirePlan('STARTER')` (metadata + `JwtAuthGuard` + `PlanGuard`, read with `Reflector`) now protects `/ats/analyze`, `/resume/export`, `/portfolio/generate` and `/roadmap/generate`. The dashboard needs only a login (Free gets basic counts). Removed `SubscriptionGuard` and the inline check in `ResumeController`. `/subscription/status` and `/dashboard` also return `plan` and `isTrial`.
+- **Learn:** custom decorators, guard metadata (`Reflector`), keeping business rules in one place. Questions are in `notes/phase-08.md`.
 - **Test:**
-  - [ ] Unit tests for the guard cover a trial user (allowed), an expired user (403), FREE (403), STARTER and PRO
-  - [ ] Resume export and ATS follow the same rule
+  - [x] Unit tests for the guard cover a trial user (allowed for STARTER, 403 for PRO), an expired trial (403), FREE (403), STARTER, PRO and expired PRO (403)
+  - [x] E2E: a new user opens the dashboard (200) and all 4 paid routes (201); after the trial ends the dashboard still works and the paid routes give 403; upgrading brings them back; no token gives 401
+  - [x] `npm test`: 54 of 54; `npm run test:e2e`: 45 of 45; whole-project lint 79 → 39 problems
 
 ## Part C — Jobs
 
@@ -244,7 +245,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [ ] Every error response has the same shape
 
 ### Phase 28 — Continuous integration `[ ]`
-- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. First clear the 79 remaining backend lint problems (mostly `any` types in older code, found in Phase 5), so the lint step can pass.
+- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. First clear the 39 remaining backend lint problems (mostly `any` types in older code; 79 in Phase 5, 39 after Phase 8), so the lint step can pass.
 - **Learn:** CI/CD concepts, YAML workflows, GitHub Actions service containers.
 - **Test:**
   - [ ] A green check on GitHub
@@ -279,3 +280,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 5 | 2026-12-22 | 2026-12-22 | ValidationPipe + DTO rules; 26 unit + 9 e2e tests pass; .prettierrc restored |
 | 6 | 2026-12-22 | 2026-12-22 | tucf_test DB with wipe guard; AuthService 100% covered; 31 unit + 20 e2e pass |
 | 7 | 2026-12-22 | 2026-12-22 | /auth/me; case-insensitive emails; login limited to 5/min; token tests; 31 unit + 29 e2e pass |
+| 8 | 2026-12-23 | 2026-12-23 | Trial bug fixed (trial = STARTER); @RequirePlan + PlanGuard on 4 paid routes; 54 unit + 45 e2e pass |

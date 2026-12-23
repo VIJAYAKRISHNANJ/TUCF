@@ -4,6 +4,6 @@ import { AtsService } from './ats.service';
 
 @Module({
   controllers: [AtsController],
-  providers: [AtsService]
+  providers: [AtsService],
 })
 export class AtsModule {}
