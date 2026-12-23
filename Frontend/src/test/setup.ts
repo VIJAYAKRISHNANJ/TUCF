@@ -6,3 +6,6 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+// jsdom has no scrolling; the app calls window.scrollTo when changing pages.
+window.scrollTo = () => {};

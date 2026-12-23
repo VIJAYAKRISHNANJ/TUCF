@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
+import { httpError } from '../test/http';
 import { renderPage } from '../test/render';
 import { LoginPage } from './LoginPage';
 
@@ -10,15 +10,6 @@ vi.mock('../lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 const post = vi.mocked(api.post);
 const get = vi.mocked(api.get);
 
-function httpError(status: number, message: string) {
-  return new AxiosError('failed', String(status), undefined, undefined, {
-    status,
-    data: { message },
-    headers: {},
-    config: { headers: new AxiosHeaders() },
-    statusText: '',
-  } as AxiosResponse);
-}
 
 describe('LoginPage', () => {
   beforeEach(() => {

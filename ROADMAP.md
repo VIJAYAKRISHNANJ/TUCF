@@ -142,12 +142,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Vitest + React Testing Library: the login form shows errors without calling the API, sends the typed values, saves the token, and shows messages for 401 and 429; the API client adds the header and logs out on 401 only (9 tests)
   - [x] Manual: register → lands on the dashboard → reload stays logged in → log out → `/dashboard` goes to `/login`
 
-### Phase 14 — Job search UI `[ ]`
-- **Build:** A search page with keyword and location inputs, result cards, pagination using `hasMore`, and loading, empty and error states.
-- **Learn:** fetching data in React, debouncing input, handling async UI states.
+### Phase 14 — Job search UI `[x]`
+- **Build:** `/jobs` page: keyword + city inputs, `JobCard` results with the employer link, Previous/Next using `hasMore`, and loading (skeleton), empty, error and "no jobs in that city, showing all of India" states. `useJobSearch` cancels stale requests with `AbortController`. The search is kept in the URL. Searching runs on submit (not on every key), to save Adzuna quota.
+- **Learn:** fetching data in React, debouncing input, handling async UI states. Questions are in `notes/phase-14.md`.
 - **Test:**
-  - [ ] Component tests with the API mocked cover the loading, results, empty and error states
-  - [ ] Manual: page 2 loads different jobs
+  - [x] Component tests with the API mocked cover idle, keyword required, loading → results, empty, 503 error, the city fallback note, and paging (7 tests; 16 frontend tests in all)
+  - [ ] Manual: page 2 loads different jobs — waits for Adzuna keys (checked in the browser: the 503 state shows a friendly message)
 
 ### Phase 15 — Saved and applied jobs UI `[ ]`
 - **Build:** Save, unsave and apply buttons on job cards, plus "Saved" and "Applied" pages.
@@ -289,3 +289,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 11 | 2026-12-23 | 2026-12-23 | Search cached 10 min; global 100/min rate limit; lint clean; 71 unit + 62 e2e pass |
 | 12 | 2026-12-23 | 2026-12-23 | React skeleton: router, layout, navbar, theme toggle; /api proxy to port 3000; build + lint pass |
 | 13 | 2026-12-23 | 2026-12-23 | AuthContext, protected routes, login/register pages, 401 auto-logout; 9 frontend tests; manual flow checked |
+| 14 | 2026-12-23 | 2026-12-23 | Jobs page with loading/empty/error states and paging; search kept in the URL; 16 frontend tests |
