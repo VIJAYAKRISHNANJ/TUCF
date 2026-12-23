@@ -127,13 +127,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part D — Frontend
 
-### Phase 12 — Frontend skeleton `[ ]`
-- **Build:** The zip has no `src/` or `server/` folder. Restore them if you have the originals; otherwise create `src/main.tsx`, `App.tsx`, React Router, a layout with navbar, and the light/dark theme toggle already wired in `index.html`. Fix the port mismatch: point the Vite proxy at `http://localhost:3000` instead of 5000, and remove the `server` and `dev:full` scripts unless you restore `server/`.
-- **Learn:** React components, props, JSX, Vite, Tailwind utility classes.
+### Phase 12 — Frontend skeleton `[x]`
+- **Build:** New `src/`: `main.tsx` (BrowserRouter), `App.tsx` (routes: home, login, register, jobs, dashboard, 404), `Layout` + `Navbar` + `ThemeToggle`, `lib/theme.ts` + `useTheme` (same rule as the script in `index.html`), `lib/api.ts` (axios, base `/api`). The Vite proxy now sends only `/api/*` to port 3000 and strips the prefix, so reloading a page like `/jobs` no longer hits the API. Removed the `server` / `dev:full` scripts and the packages only `server/` used (express, cors, multer, pdf-parse, pdfkit, @huggingface/transformers, concurrently, kill-port). `build` now type-checks first. Added `.claude/launch.json` to start both apps.
+- **Learn:** React components, props, JSX, Vite, Tailwind utility classes. Questions are in `notes/phase-12.md`.
 - **Test:**
-  - [ ] `npm run dev` opens at http://localhost:5173
-  - [ ] `npm run build` and `npm run lint` pass
-  - [ ] The theme toggle survives a page reload
+  - [x] `npm run dev` opens at http://localhost:5173 and the home page shows "API: online" through the proxy
+  - [x] `npm run build` and `npm run lint` pass
+  - [x] The theme toggle survives a page reload (switched to light, reloaded on `/jobs`: still light, `localStorage.theme = light`)
 
 ### Phase 13 — Login and register UI `[ ]`
 - **Build:** An axios client with an interceptor that adds the `Authorization` header and logs out on 401. Login and Register pages, an `AuthContext`, and protected routes.
@@ -287,3 +287,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 9 | 2026-12-23 | 2026-12-23 | Adzuna settings from .env, Logger, error mapping, /jobs/debug removed; 11 mocked unit tests; real search waits for keys |
 | 10 | 2026-12-23 | 2026-12-23 | Unique (userId, jobId) + dedupe migration; 409 on repeats; DELETE /jobs/saved/:jobId; 65 unit + 59 e2e pass |
 | 11 | 2026-12-23 | 2026-12-23 | Search cached 10 min; global 100/min rate limit; lint clean; 71 unit + 62 e2e pass |
+| 12 | 2026-12-23 | 2026-12-23 | React skeleton: router, layout, navbar, theme toggle; /api proxy to port 3000; build + lint pass |

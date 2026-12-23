@@ -41,6 +41,6 @@ npm install
 npm run dev
 ```
 
-- App: http://localhost:5173
-
-> The frontend source (`src/`) is not in the repository yet; it is rebuilt in Phase 12 of the roadmap.
+- App: http://localhost:5173 (start the backend first; the home page shows "API: online")
+- The app calls the API as `/api/...`; Vite forwards those calls to http://localhost:3000 without the `/api` prefix
+- `npm run build` type-checks and builds to `dist/`; `npm run lint` runs ESLint
