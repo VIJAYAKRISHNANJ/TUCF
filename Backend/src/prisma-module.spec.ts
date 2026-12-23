@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
+import { CacheModule } from '@nestjs/cache-manager';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { JobsModule } from './jobs/jobs.module';
@@ -16,8 +17,11 @@ describe('PrismaModule', () => {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ DATABASE_URL: 'postgresql://test@localhost:1/test' })],
+          load: [
+            () => ({ DATABASE_URL: 'postgresql://test@localhost:1/test' }),
+          ],
         }),
+        CacheModule.register({ isGlobal: true }), // JobsService caches searches
         PrismaModule,
         JobsModule,
         SubscriptionModule,
@@ -25,12 +29,11 @@ describe('PrismaModule', () => {
     }).compile();
 
     const shared = moduleRef.get(PrismaService);
-    const jobs = moduleRef.get(JobsService) as unknown as { prisma: PrismaService };
-    const subscription = moduleRef.get(SubscriptionService) as unknown as {
-      prisma: PrismaService;
-    };
+    const jobs = moduleRef.get(JobsService);
+    const subscription = moduleRef.get(SubscriptionService);
 
-    expect(jobs.prisma).toBe(shared);
-    expect(subscription.prisma).toBe(shared);
+    // Bracket access reads a private field in a test.
+    expect(jobs['prisma']).toBe(shared);
+    expect(subscription['prisma']).toBe(shared);
   });
 });

@@ -1,6 +1,8 @@
 import { Module, ValidationPipe } from '@nestjs/common';
-import { APP_PIPE } from '@nestjs/core';
-import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { CacheModule } from '@nestjs/cache-manager';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -28,6 +30,22 @@ import { DashboardModule } from './dashboard/dashboard.module';
     }),
     PrismaModule, // one shared database connection for the whole app
 
+    // Rate limit for every route: THROTTLE_LIMIT requests per THROTTLE_TTL_MS
+    // from one address (default 100 per minute). Login sets a stricter limit.
+    // Counts live in memory, so they reset when the server restarts.
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          ttl: Number(config.get('THROTTLE_TTL_MS')) || 60_000,
+          limit: Number(config.get('THROTTLE_LIMIT')) || 100,
+        },
+      ],
+    }),
+
+    // In-memory cache shared by the app (job search results, Phase 11).
+    CacheModule.register({ isGlobal: true }),
+
     AuthModule,
     UserModule,
     JobsModule,
@@ -41,6 +59,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
   controllers: [AppController],
   providers: [
     AppService,
+    // Apply the rate limit above to every route.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Validate every request body against its DTO class.
     // Registered here (not in main.ts) so e2e tests get the same rules as the real server.
     {

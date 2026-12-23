@@ -117,12 +117,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] A user can't see or delete another user's saved jobs (404, and the row stays)
   - [x] `npm test`: 65 of 65; `npm run test:e2e`: 59 of 59
 
-### Phase 11 — Caching and rate limits `[ ]`
-- **Build:** Cache search results (key = query + location + page) for 10 minutes with `@nestjs/cache-manager`. Add a global rate limit.
-- **Learn:** caching strategies, time-to-live (TTL), protecting your API quota.
+### Phase 11 — Caching and rate limits `[x]`
+- **Build:** `@nestjs/cache-manager` 3 (the Nest 11 line; 12 is ESM-only) caches `JobsService.search` answers for 10 minutes; key = query + place + page, lower-cased; failures aren't cached. `ThrottlerModule` moved to `AppModule` with a global `ThrottlerGuard` (100 per minute, from `THROTTLE_LIMIT` / `THROTTLE_TTL_MS`); login keeps 5 per minute. Fixed the last lint warning, so `npm run lint` is clean.
+- **Learn:** caching strategies, time-to-live (TTL), protecting your API quota. Questions are in `notes/phase-11.md`.
 - **Test:**
-  - [ ] Repeating a search doesn't call Adzuna again (check the logs or a unit test)
-  - [ ] Exceeding the rate limit returns 429
+  - [x] Repeating a search doesn't call Adzuna again: 6 unit tests (same search, letter case, other page/place/query, 10-minute TTL, expiry, failures not cached) and 1 e2e test
+  - [x] The 101st request in a minute returns 429 with `Retry-After`; other routes keep their own count
+  - [x] `npm test`: 71 of 71; `npm run test:e2e`: 62 of 62; lint clean
 
 ## Part D — Frontend
 
@@ -247,7 +248,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [ ] Every error response has the same shape
 
 ### Phase 28 — Continuous integration `[ ]`
-- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. First clear the 39 remaining backend lint problems (mostly `any` types in older code; 79 in Phase 5, 39 after Phase 8), so the lint step can pass.
+- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. Backend lint is already clean (since Phase 11).
 - **Learn:** CI/CD concepts, YAML workflows, GitHub Actions service containers.
 - **Test:**
   - [ ] A green check on GitHub
@@ -285,3 +286,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 8 | 2026-12-23 | 2026-12-23 | Trial bug fixed (trial = STARTER); @RequirePlan + PlanGuard on 4 paid routes; 54 unit + 45 e2e pass |
 | 9 | 2026-12-23 | 2026-12-23 | Adzuna settings from .env, Logger, error mapping, /jobs/debug removed; 11 mocked unit tests; real search waits for keys |
 | 10 | 2026-12-23 | 2026-12-23 | Unique (userId, jobId) + dedupe migration; 409 on repeats; DELETE /jobs/saved/:jobId; 65 unit + 59 e2e pass |
+| 11 | 2026-12-23 | 2026-12-23 | Search cached 10 min; global 100/min rate limit; lint clean; 71 unit + 62 e2e pass |

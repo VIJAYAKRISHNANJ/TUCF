@@ -1,8 +1,12 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdzunaService } from './adzuna.service';
@@ -18,14 +22,60 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+/** How long one search answer is reused before Adzuna is asked again. */
+export const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
+
+export type JobSearchResponse = {
+  jobs: {
+    id: string;
+    title: string;
+    company: string;
+    location: string;
+    redirectUrl: string;
+  }[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+  usedFallbackWithoutWhere: boolean;
+};
+
 @Injectable()
 export class JobsService {
+  private readonly logger = new Logger(JobsService.name);
+
   constructor(
     private adzuna: AdzunaService,
     private prisma: PrismaService,
+    @Inject(CACHE_MANAGER) private cache: Cache,
   ) {}
 
-  async search(query: string, location = '', page = 1) {
+  /** Same query, place and page (any letter case) = same cache entry. */
+  static searchCacheKey(query: string, location: string, page: number) {
+    return `jobs:search:${query.toLowerCase()}|${location.toLowerCase()}|${page}`;
+  }
+
+  async search(
+    query: string,
+    location = '',
+    page = 1,
+  ): Promise<JobSearchResponse> {
+    const key = JobsService.searchCacheKey(query, location, page);
+    const cached = await this.cache.get<JobSearchResponse>(key);
+    if (cached) {
+      this.logger.debug(`cache hit ${key}`);
+      return cached;
+    }
+
+    const fresh = await this.searchAdzuna(query, location, page);
+    await this.cache.set(key, fresh, SEARCH_CACHE_TTL_MS);
+    return fresh;
+  }
+
+  private async searchAdzuna(
+    query: string,
+    location: string,
+    page: number,
+  ): Promise<JobSearchResponse> {
     const { results, total, perPage, usedFallbackWithoutWhere } =
       await this.adzuna.searchJobs(query, location, page);
 

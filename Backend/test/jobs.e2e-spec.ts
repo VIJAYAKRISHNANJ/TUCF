@@ -117,6 +117,15 @@ describe('Jobs (e2e)', () => {
       });
     });
 
+    it('answers a repeat search from the cache, without calling Adzuna', async () => {
+      const before = fake.calls.length;
+      await http()
+        .get('/jobs/search')
+        .query({ q: 'REACT', location: 'Chennai', page: 2 })
+        .expect(200);
+      expect(fake.calls.length).toBe(before);
+    });
+
     it('needs q (400)', async () => {
       await http().get('/jobs/search').expect(400);
       await http().get('/jobs/search').query({ q: '   ' }).expect(400);
