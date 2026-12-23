@@ -101,19 +101,21 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part C — Jobs
 
-### Phase 9 — Job search solid `[ ]`
-- **Build:** Get Adzuna API keys and add them to `.env`. Remove `GET /jobs/debug`, or protect it so it works only in development. Make the country and page size configurable. Replace the `console.log` calls with Nest's `Logger`.
-- **Learn:** calling external APIs, timeouts, error mapping, environment-based configuration.
+### Phase 9 — Job search solid `[x]`
+- **Build:** `AdzunaService` rewritten: `ADZUNA_COUNTRY`, `ADZUNA_RESULTS_PER_PAGE` and `ADZUNA_TIMEOUT_MS` come from `.env` through `ConfigService`. Nest's `Logger` replaces `console.log`. Errors are mapped: Adzuna 401/403 → 503, 429 → 429, timeout → 503, others → 502, missing keys → 503. Removed `GET /jobs/debug`. `GET /jobs/search` validates its query with `SearchJobsDto` (`q` required, `page` 1–100).
+- **Learn:** calling external APIs, timeouts, error mapping, environment-based configuration. Questions are in `notes/phase-09.md`.
 - **Test:**
-  - [ ] Unit tests for `AdzunaService` with axios mocked cover success, 401, 429, timeout and the empty-results fallback
-  - [ ] A real search for `react developer` in `chennai` returns jobs
+  - [x] Unit tests for `AdzunaService` with axios mocked cover success, settings, 401, 429, timeout, other failures, missing keys and the empty-results fallback (11 tests)
+  - [x] E2E with a fake Adzuna: results mapped, `q` required, bad pages 400, `/jobs/debug` 404
+  - [ ] A real search for `react developer` in `chennai` returns jobs — waiting for Adzuna keys in `Backend/.env`
 
-### Phase 10 — Saved and applied jobs, done right `[ ]`
-- **Build:** Add `@@unique([userId, jobId])` to `SavedJob` and `AppliedJob` with a migration. Add `DELETE /jobs/saved/:jobId`. Store `location` and `redirectUrl` too. Type the `job: any` body with a DTO.
-- **Learn:** composite unique constraints, migrating tables that already contain data, Prisma error codes (P2002).
+### Phase 10 — Saved and applied jobs, done right `[x]`
+- **Build:** Migration `20261223120000_unique_saved_applied_jobs`: removes existing duplicates, adds `@@unique([userId, jobId])` to `SavedJob` and `AppliedJob`, adds `location`, `redirectUrl` and `SavedJob.savedAt`, and cascades deletes from `User`. Prisma `P2002` → 409. Added `DELETE /jobs/saved/:jobId` (own rows only, 404 otherwise). `SaveJobDto` / `ApplyJobDto` replace `job: any`; `redirectUrl` must be an http(s) link.
+- **Learn:** composite unique constraints, migrating tables that already contain data, Prisma error codes (P2002). Questions are in `notes/phase-10.md`.
 - **Test:**
-  - [ ] Saving the same job twice returns 409, not a duplicate row
-  - [ ] A user can't see or delete another user's saved jobs
+  - [x] Saving or applying to the same job twice returns 409 and leaves one row
+  - [x] A user can't see or delete another user's saved jobs (404, and the row stays)
+  - [x] `npm test`: 65 of 65; `npm run test:e2e`: 59 of 59
 
 ### Phase 11 — Caching and rate limits `[ ]`
 - **Build:** Cache search results (key = query + location + page) for 10 minutes with `@nestjs/cache-manager`. Add a global rate limit.
@@ -281,3 +283,5 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 6 | 2026-12-22 | 2026-12-22 | tucf_test DB with wipe guard; AuthService 100% covered; 31 unit + 20 e2e pass |
 | 7 | 2026-12-22 | 2026-12-22 | /auth/me; case-insensitive emails; login limited to 5/min; token tests; 31 unit + 29 e2e pass |
 | 8 | 2026-12-23 | 2026-12-23 | Trial bug fixed (trial = STARTER); @RequirePlan + PlanGuard on 4 paid routes; 54 unit + 45 e2e pass |
+| 9 | 2026-12-23 | 2026-12-23 | Adzuna settings from .env, Logger, error mapping, /jobs/debug removed; 11 mocked unit tests; real search waits for keys |
+| 10 | 2026-12-23 | 2026-12-23 | Unique (userId, jobId) + dedupe migration; 409 on repeats; DELETE /jobs/saved/:jobId; 65 unit + 59 e2e pass |

@@ -1,222 +1,184 @@
 import {
   BadGatewayException,
   HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
+  Logger,
   ServiceUnavailableException,
-  UnauthorizedException,
-  HttpStatus,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
-import { AxiosError } from 'axios';
 
-type AdzunaResponse = {
-  results?: any[];
-  count?: number;
-  [key: string]: any;
+/** The fields TUCF reads from one Adzuna job. Adzuna sends more; we ignore them. */
+export type AdzunaJob = {
+  id?: string;
+  title?: string;
+  company?: { display_name?: string };
+  location?: { display_name?: string };
+  redirect_url?: string;
+  created?: string;
 };
 
-type AdzunaSearchResult = {
-  data: AdzunaResponse;
-  diagnostics: {
-    usedFallbackWithoutWhere: boolean;
-    reason?: string;
-  };
+export type AdzunaResponse = {
+  results?: AdzunaJob[];
+  count?: number;
+};
+
+export type AdzunaSearchResult = {
+  results: AdzunaJob[];
+  total: number;
+  perPage: number;
+  /** True when the city filter found nothing and we searched all of the country instead. */
+  usedFallbackWithoutWhere: boolean;
 };
 
 @Injectable()
 export class AdzunaService {
-  private readonly BASE_URL = 'https://api.adzuna.com/v1/api/jobs';
-  private readonly REQUEST_TIMEOUT_MS = 10000; // Fix: avoid hanging HTTP calls.
-  private readonly RESULTS_PER_PAGE = 10; // Fix: keep pagination behavior predictable.
+  private readonly logger = new Logger(AdzunaService.name);
+  private readonly baseUrl = 'https://api.adzuna.com/v1/api/jobs';
+  readonly country: string;
+  readonly perPage: number;
+  readonly timeoutMs: number;
 
-  // Fix: verify env is loaded and credentials exist before making remote calls.
-  private getCredentials() {
-    const appId = process.env.ADZUNA_APP_ID;
-    const appKey = process.env.ADZUNA_API_KEY;
+  constructor(private readonly config: ConfigService) {
+    this.country = (this.config.get<string>('ADZUNA_COUNTRY') ?? 'in')
+      .trim()
+      .toLowerCase();
+    this.perPage = this.numberSetting('ADZUNA_RESULTS_PER_PAGE', 10, 1, 50);
+    this.timeoutMs = this.numberSetting('ADZUNA_TIMEOUT_MS', 10_000, 1, 60_000);
+  }
 
-    console.log('[Adzuna] ENV diagnostics', {
-      hasAppId: Boolean(appId),
-      hasApiKey: Boolean(appKey),
-      nodeEnv: process.env.NODE_ENV ?? 'undefined',
-    });
+  async searchJobs(
+    query: string,
+    location: string,
+    page = 1,
+  ): Promise<AdzunaSearchResult> {
+    const first = await this.fetchPage(query, page, location);
+    const firstResults = first.results ?? [];
 
-    if (!appId || !appKey) {
-      throw new ServiceUnavailableException(
-        'Adzuna API credentials are missing. Check ADZUNA_APP_ID and ADZUNA_API_KEY in your environment.',
-      );
+    if (firstResults.length > 0 || !location.trim()) {
+      return this.toResult(first, false);
     }
 
+    // The city filter found nothing: try the whole country once.
+    this.logger.warn(
+      `No results for "${query}" in "${location}" (page ${page}); retrying without location`,
+    );
+    const fallback = await this.fetchPage(query, page);
+    return this.toResult(fallback, true);
+  }
+
+  private toResult(
+    data: AdzunaResponse,
+    usedFallbackWithoutWhere: boolean,
+  ): AdzunaSearchResult {
+    const results = Array.isArray(data.results) ? data.results : [];
+    const total =
+      typeof data.count === 'number' && Number.isFinite(data.count)
+        ? data.count
+        : results.length;
+    return { results, total, perPage: this.perPage, usedFallbackWithoutWhere };
+  }
+
+  private credentials() {
+    const appId = this.config.get<string>('ADZUNA_APP_ID');
+    const appKey = this.config.get<string>('ADZUNA_API_KEY');
+    if (!appId || !appKey) {
+      this.logger.error('ADZUNA_APP_ID or ADZUNA_API_KEY is not set');
+      throw new ServiceUnavailableException(
+        'Job search is not configured on this server.',
+      );
+    }
     return { appId, appKey };
   }
 
-  // Fix: centralized request execution with timeout, logging, and error classification.
-  private async fetchAdzuna(
+  private async fetchPage(
     query: string,
     page: number,
     location?: string,
-  ): Promise<{ data: AdzunaResponse; status: number }> {
-    const { appId, appKey } = this.getCredentials();
-    const url = `${this.BASE_URL}/in/search/${page}`;
+  ): Promise<AdzunaResponse> {
+    const { appId, appKey } = this.credentials();
+    const url = `${this.baseUrl}/${this.country}/search/${page}`;
     const params: Record<string, string | number> = {
       app_id: appId,
       app_key: appKey,
       what: query,
-      results_per_page: this.RESULTS_PER_PAGE,
+      results_per_page: this.perPage,
     };
-
-    if (location && location.trim()) {
-      params.where = location;
+    if (location?.trim()) {
+      params.where = location.trim();
     }
 
-    console.log('[Adzuna] Request params', {
-      url,
-      params: {
-        ...params,
-        app_id: '***masked***',
-        app_key: '***masked***',
-      },
-    });
+    this.logger.debug(
+      `GET ${url} what="${query}" where="${params.where ?? ''}"`,
+    );
 
     try {
       const response = await axios.get<AdzunaResponse>(url, {
         params,
-        timeout: this.REQUEST_TIMEOUT_MS,
+        timeout: this.timeoutMs,
       });
-
-      // Fix: log metadata from raw provider response for production diagnostics.
-      console.log('[Adzuna] Response metadata', {
-        status: response.status,
-        hasResultsArray: Array.isArray(response.data?.results),
-        resultCountInPage: Array.isArray(response.data?.results)
-          ? response.data.results.length
-          : 0,
-        totalCount: response.data?.count ?? null,
-        rateLimitRemaining:
-          response.headers?.['x-ratelimit-remaining'] ??
-          response.headers?.['x-rate-limit-remaining'] ??
-          null,
-      });
-
       if (!response.data || typeof response.data !== 'object') {
-        throw new BadGatewayException(
-          'Adzuna returned an invalid response payload.',
-        );
+        throw new BadGatewayException('Job search returned an invalid answer.');
       }
-
-      // Fix: detect possible upstream format changes instead of crashing on mapping.
       if (!('results' in response.data)) {
-        console.warn('[Adzuna] Possible API format change detected', {
-          responseKeys: Object.keys(response.data),
-        });
-      }
-
-      return { data: response.data, status: response.status };
-    } catch (error) {
-      // Fix: classify known provider failure modes (credentials, throttling, timeout, etc.).
-      if (axios.isAxiosError(error)) {
-        const axiosError = error as AxiosError<any>;
-        const status = axiosError.response?.status;
-        const providerData = axiosError.response?.data;
-
-        console.error('[Adzuna] Request failed', {
-          status,
-          code: axiosError.code,
-          message: axiosError.message,
-          data: providerData,
-        });
-
-        if (status === 401 || status === 403) {
-          throw new UnauthorizedException(
-            'Adzuna credentials are invalid or unauthorized.',
-          );
-        }
-
-        if (status === 429) {
-          throw new HttpException(
-            'Adzuna API rate limit exceeded. Please retry shortly.',
-            HttpStatus.TOO_MANY_REQUESTS,
-          );
-        }
-
-        if (axiosError.code === 'ECONNABORTED') {
-          throw new ServiceUnavailableException(
-            'Adzuna request timed out. Please retry.',
-          );
-        }
-
-        throw new BadGatewayException(
-          `Adzuna request failed${
-            status ? ` with status ${status}` : ''
-          }. Please try again later.`,
+        this.logger.warn(
+          `Adzuna answer has no "results"; keys: ${Object.keys(response.data).join(', ')}`,
         );
       }
+      return response.data;
+    } catch (error) {
+      throw this.mapError(error);
+    }
+  }
 
-      if (error instanceof HttpException) {
-        throw error;
+  /** Turns an Adzuna or network failure into the HTTP error our API returns. */
+  private mapError(error: unknown): HttpException {
+    if (error instanceof HttpException) {
+      return error;
+    }
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      this.logger.error(
+        `Adzuna request failed: status=${status ?? 'none'} code=${error.code ?? 'none'}`,
+      );
+
+      if (status === 401 || status === 403) {
+        // Our keys are wrong: that is a server problem, not the caller's.
+        return new ServiceUnavailableException(
+          'Job search is misconfigured on this server.',
+        );
       }
-
-      throw new InternalServerErrorException(
-        'Unexpected error while fetching Adzuna jobs.',
+      if (status === 429) {
+        return new HttpException(
+          'Job search is busy. Please try again in a minute.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+        return new ServiceUnavailableException(
+          'Job search timed out. Please try again.',
+        );
+      }
+      return new BadGatewayException(
+        `Job search failed${status ? ` (provider status ${status})` : ''}.`,
       );
     }
+    this.logger.error('Unexpected job search error', error as Error);
+    return new InternalServerErrorException('Unexpected job search error.');
   }
 
-  async searchJobs(query: string, location: string, page = 1): Promise<AdzunaSearchResult> {
-    const firstAttempt = await this.fetchAdzuna(query, page, location);
-    const firstResults = Array.isArray(firstAttempt.data?.results)
-      ? firstAttempt.data.results
-      : [];
-
-    // Fix: detect empty provider responses and apply fallback query without location filter.
-    if (firstResults.length === 0) {
-      console.warn('[Adzuna] Empty result set from first attempt', {
-        query,
-        location,
-        page,
-      });
-
-      if (location && location.trim()) {
-        const fallback = await this.fetchAdzuna(query, page);
-        const fallbackResults = Array.isArray(fallback.data?.results)
-          ? fallback.data.results
-          : [];
-
-        if (fallbackResults.length > 0) {
-          console.warn('[Adzuna] Fallback without "where" returned results', {
-            query,
-            originalLocation: location,
-            page,
-            fallbackResultCount: fallbackResults.length,
-          });
-        } else {
-          console.warn('[Adzuna] Fallback without "where" is also empty', {
-            query,
-            originalLocation: location,
-            page,
-          });
-        }
-
-        return {
-          data: fallback.data,
-          diagnostics: {
-            usedFallbackWithoutWhere: true,
-            reason: 'Primary request returned zero results with where filter.',
-          },
-        };
-      }
+  private numberSetting(
+    key: string,
+    fallback: number,
+    min: number,
+    max: number,
+  ): number {
+    const value = Number(this.config.get<string>(key));
+    if (!Number.isInteger(value) || value < min || value > max) {
+      return fallback;
     }
-
-    return {
-      data: firstAttempt.data,
-      diagnostics: {
-        usedFallbackWithoutWhere: false,
-      },
-    };
-  }
-
-  // Fix: temporary raw debug helper for controller endpoint.
-  async debugSearchJobs(query: string, location: string, page = 1) {
-    return this.searchJobs(query, location, page);
+    return value;
   }
 }

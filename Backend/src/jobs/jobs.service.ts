@@ -1,12 +1,22 @@
 import {
-  BadRequestException,
-  HttpException,
+  ConflictException,
   Injectable,
-  InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdzunaService } from './adzuna.service';
-import { ApplyJobDto } from './dto/apply-job.dto';
+import { JobRefDto } from './dto/apply-job.dto';
+
+/** Prisma's code for "a unique constraint would be broken". */
+const UNIQUE_VIOLATION = 'P2002';
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === UNIQUE_VIOLATION
+  );
+}
 
 @Injectable()
 export class JobsService {
@@ -15,140 +25,86 @@ export class JobsService {
     private prisma: PrismaService,
   ) {}
 
-  async search(query: string, location: string, page: number) {
-    // Fix: guard incoming params so invalid input does not create provider-side failures.
-    const safeQuery = String(query ?? '').trim();
-    const safeLocation = String(location ?? '').trim();
-    const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+  async search(query: string, location = '', page = 1) {
+    const { results, total, perPage, usedFallbackWithoutWhere } =
+      await this.adzuna.searchJobs(query, location, page);
 
-    if (!safeQuery) {
-      throw new BadRequestException('Query parameter "q" is required.');
-    }
-
-    const { data, diagnostics } = await this.adzuna.searchJobs(
-      safeQuery,
-      safeLocation,
-      safePage,
-    );
-
-    const results = Array.isArray(data?.results) ? data.results : [];
-    const total =
-      typeof data?.count === 'number' && Number.isFinite(data.count)
-        ? data.count
-        : results.length;
-    const hasMore = safePage * 10 < total;
-
-    // Fix: robust response mapping to prevent crashes on missing nested fields.
-    const jobs = results.map((job: any) => ({
-      id: job?.id ?? '',
-      title: job?.title ?? 'Untitled Job',
-      company: job?.company?.display_name ?? 'Unknown Company',
-      location: job?.location?.display_name ?? 'Unknown Location',
-      redirectUrl: job?.redirect_url ?? '',
+    const jobs = results.map((job) => ({
+      id: job.id ?? '',
+      title: job.title ?? 'Untitled Job',
+      company: job.company?.display_name ?? 'Unknown Company',
+      location: job.location?.display_name ?? 'Unknown Location',
+      redirectUrl: job.redirect_url ?? '',
     }));
 
     return {
       jobs,
-      page: safePage,
-      hasMore,
+      page,
+      hasMore: page * perPage < total,
       total,
-      diagnostics,
+      usedFallbackWithoutWhere,
     };
   }
 
-  // Fix: expose raw Adzuna response for temporary diagnostics endpoint.
-  async debugSearch(query: string, location: string, page: number) {
-    const safeQuery = String(query ?? '').trim();
-    const safeLocation = String(location ?? '').trim();
-    const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
-
-    if (!safeQuery) {
-      throw new BadRequestException('Query parameter "q" is required.');
+  async saveJob(userId: string, job: JobRefDto) {
+    try {
+      return await this.prisma.savedJob.create({
+        data: { userId, ...this.jobFields(job) },
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Job already saved');
+      }
+      throw error;
     }
-
-    return this.adzuna.debugSearchJobs(safeQuery, safeLocation, safePage);
   }
 
-  // 🔥 SAVE JOB
-  async saveJob(userId: string, job: any) {
-    return this.prisma.savedJob.create({
-      data: {
-        userId,
-        jobId: job.id,
-        title: job.title,
-        company: job.company,
-      },
-    });
-  }
-
-  // 🔥 GET SAVED JOBS
-  async getSavedJobs(userId: string) {
+  getSavedJobs(userId: string) {
     return this.prisma.savedJob.findMany({
       where: { userId },
+      orderBy: { savedAt: 'desc' },
     });
   }
 
-  // 🔥 APPLY JOB
-  async applyJob(userId: string, job: ApplyJobDto) {
+  /** Deletes only the caller's own row; another user's job looks the same as a missing one (404). */
+  async unsaveJob(userId: string, jobId: string) {
+    const { count } = await this.prisma.savedJob.deleteMany({
+      where: { userId, jobId },
+    });
+    if (count === 0) {
+      throw new NotFoundException('Saved job not found');
+    }
+    return { message: 'Job removed from saved jobs' };
+  }
+
+  async applyJob(userId: string, job: JobRefDto) {
     try {
-      const { jobId, title, company } = job ?? {};
-      const jobIdStr = String(jobId ?? '').trim();
-      const titleStr = String(title ?? '').trim();
-      const companyStr = String(company ?? '').trim();
-
-      if (!userId) {
-        throw new BadRequestException('Invalid user context');
-      }
-
-      if (!jobIdStr || !titleStr || !companyStr) {
-        throw new BadRequestException('jobId, title, and company are required');
-      }
-
-      const existing = await this.prisma.appliedJob.findFirst({
-        where: { userId, jobId: jobIdStr },
+      const application = await this.prisma.appliedJob.create({
+        data: { userId, ...this.jobFields(job) },
       });
-
-      if (existing) {
-        throw new BadRequestException('Already applied');
-      }
-
-      const appliedJob = await this.prisma.appliedJob.create({
-        data: {
-          userId,
-          jobId: jobIdStr,
-          title: titleStr,
-          company: companyStr,
-        },
-      });
-
-      return {
-        message: 'Job applied successfully',
-        application: appliedJob,
-      };
+      return { message: 'Job applied successfully', application };
     } catch (error) {
-      console.error('Failed to apply for job', {
-        userId,
-        job,
-        error,
-      });
-
-      if (error instanceof HttpException) {
-        throw error;
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Already applied');
       }
-
-      if (process.env.NODE_ENV !== 'production') {
-        throw error;
-      }
-
-      throw new InternalServerErrorException('Failed to apply for job');
+      throw error;
     }
   }
 
-  // 🔥 GET APPLIED JOBS
-  async getAppliedJobs(userId: string) {
+  getAppliedJobs(userId: string) {
     return this.prisma.appliedJob.findMany({
       where: { userId },
       orderBy: { appliedAt: 'desc' },
     });
+  }
+
+  private jobFields(job: JobRefDto) {
+    return {
+      jobId: job.jobId,
+      title: job.title,
+      company: job.company,
+      location: job.location ?? null,
+      redirectUrl: job.redirectUrl ?? null,
+    };
   }
 }

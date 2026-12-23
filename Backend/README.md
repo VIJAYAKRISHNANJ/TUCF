@@ -42,7 +42,7 @@ The test setup refuses to run on any database whose name does not end in `_test`
 | Module | Routes | Status |
 |---|---|---|
 | auth | `POST /auth/register`, `POST /auth/login` (5 per minute), `GET /auth/me` | Working |
-| jobs | `GET /jobs/search`, saved / applied jobs | Working (Adzuna API) |
+| jobs | `GET /jobs/search` (public), `POST /jobs/save`, `GET /jobs/saved`, `DELETE /jobs/saved/:jobId`, `POST /jobs/apply`, `GET /jobs/applied` | Working (Adzuna API; needs keys) |
 | subscription | `/subscription/upgrade`, `/subscription/status` | Working (no payment yet) |
 | dashboard | `GET /dashboard` (any logged-in user) | Placeholder data |
 | resume, ats, portfolio, roadmap | `POST /resume/export`, `/ats/analyze`, `/portfolio/generate`, `/roadmap/generate` | Stubs, protected by `@RequirePlan('STARTER')` |
