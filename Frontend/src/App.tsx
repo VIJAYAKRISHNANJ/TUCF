@@ -11,6 +11,8 @@ import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PricingPage } from './pages/PricingPage';
 import { FeatureGate } from './plans/FeatureGate';
 import { RegisterPage } from './pages/RegisterPage';
+import { ResumeEditorPage } from './pages/ResumeEditorPage';
+import { ResumesPage } from './pages/ResumesPage';
 
 export default function App() {
   return (
@@ -45,6 +47,22 @@ export default function App() {
           }
         />
         <Route path="pricing" element={<PricingPage />} />
+        <Route
+          path="resumes"
+          element={
+            <ProtectedRoute>
+              <ResumesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="resumes/:id"
+          element={
+            <ProtectedRoute>
+              <ResumeEditorPage />
+            </ProtectedRoute>
+          }
+        />
         {/* Paid tools: built in later phases; locked for Free users today. */}
         <Route
           path="ats"

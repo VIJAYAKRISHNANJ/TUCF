@@ -19,6 +19,7 @@ export function Navbar() {
         { to: '/jobs', label: 'Jobs' },
         { to: '/saved', label: 'Saved' },
         { to: '/applied', label: 'Applied' },
+        { to: '/resumes', label: 'Resumes' },
         { to: '/dashboard', label: 'Dashboard' },
       ]
     : [

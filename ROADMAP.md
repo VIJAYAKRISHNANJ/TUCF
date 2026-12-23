@@ -181,12 +181,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] A user can't read, change or delete another user's resume (404, and it stays unchanged)
   - [x] 7 unit tests; backend 79 unit + 73 e2e pass
 
-### Phase 19 — Resume builder UI `[ ]`
-- **Build:** A multi-section form with a live preview and autosave.
-- **Learn:** complex form state, splitting a UI into components, `useReducer`.
+### Phase 19 — Resume builder UI `[x]`
+- **Build:** `/resumes` (list, create, delete; plan limit 403 → message + Plans link) and `/resumes/:id` editor: `ResumeForm` (personal, summary, experience, education, projects, skills; add/remove entries) driven by `editorReducer` (`useReducer`), `ResumePreview` updating live, and `useAutosave` (PATCH 1 s after typing stops, status line, unsaved edits sent on leave). Fixed the offline retry, which ran only once.
+- **Learn:** complex form state, splitting a UI into components, `useReducer`. Questions are in `notes/phase-19.md`.
 - **Test:**
-  - [ ] Edits are still there after a reload
-  - [ ] Component tests cover adding and removing an experience entry
+  - [x] Edits are still there after a reload (browser: created a resume, typed a summary and a company, "All changes saved", reloaded — both there)
+  - [x] Component tests cover adding and removing an experience entry (form and preview), autosave after 1 s and the save-failed message; reducer tests (3); retry test; 41 frontend tests
 
 ### Phase 20 — Resume PDF export `[ ]`
 - **Build:** Generate the PDF on the server with `pdfkit`, gated by `@RequirePlan('STARTER')` and returned as a download.
@@ -297,3 +297,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 16 | 2026-12-23 | 2026-12-23 | Pricing page, plan badge with days left, FeatureGate/Upgrade required; 29 frontend tests |
 | 17 | 2026-12-23 | 2026-12-23 | Real dashboard counts (count, groupBy); stat cards; outage no longer logs out; 73+65 backend, 33 frontend tests |
 | 18 | 2026-12-23 | 2026-12-23 | Resume model (JSON sections) + CRUD; own resumes only; plan limits 1/3/unlimited; 79 unit + 73 e2e |
+| 19 | 2026-12-23 | 2026-12-23 | Resume list + editor (useReducer, live preview, 1 s autosave); retry fix; 41 frontend tests |

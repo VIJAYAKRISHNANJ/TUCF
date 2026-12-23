@@ -49,11 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (tokenStore.get()) void refreshUser();
   }, [refreshUser]);
 
-  // While offline, try again every few seconds.
+  // While offline, try again every few seconds until the API answers.
+  // (An interval, not a timeout: a failed retry leaves status 'offline' unchanged,
+  // so an effect keyed on status would not run again.)
   useEffect(() => {
     if (status !== 'offline') return;
-    const timer = setTimeout(() => void refreshUser(), RETRY_MS);
-    return () => clearTimeout(timer);
+    const timer = setInterval(() => void refreshUser(), RETRY_MS);
+    return () => clearInterval(timer);
   }, [status, refreshUser]);
 
   // The API client fires this when a request gets 401.

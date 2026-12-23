@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
 import { tokenStore } from '../lib/token';
 import { httpError } from '../test/http';
@@ -27,6 +27,33 @@ describe('AuthContext on page load', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Cannot reach the server. Retrying…');
     expect(tokenStore.get()).toBe('tok');
+  });
+
+  describe('retrying', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('keeps retrying every 5 seconds and recovers when the API is back', async () => {
+      tokenStore.set('tok');
+      get
+        .mockImplementationOnce(() => Promise.reject(httpError(500)))
+        .mockImplementationOnce(() => Promise.reject(httpError(500)))
+        .mockImplementation(() =>
+          Promise.resolve({ data: { id: 'u1', name: 'Asha', email: 'a@b.co', role: 'FREE' } }),
+        );
+      renderPage(page);
+      expect(await screen.findByRole('status')).toHaveTextContent('Retrying');
+
+      await act(() => vi.advanceTimersByTimeAsync(5_000)); // 2nd try: still down
+      expect(screen.getByRole('status')).toHaveTextContent('Retrying');
+
+      await act(() => vi.advanceTimersByTimeAsync(5_000)); // 3rd try: back
+      expect(await screen.findByText('Secret page')).toBeInTheDocument();
+    });
   });
 
   it('logs out only when the API says the token is bad (401)', async () => {
