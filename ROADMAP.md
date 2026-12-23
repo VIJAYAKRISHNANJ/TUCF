@@ -173,12 +173,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part E — Features
 
-### Phase 18 — Resume backend `[ ]`
-- **Build:** A `Resume` model (userId, title, JSON sections for summary, education, experience, skills and projects) with a migration. CRUD endpoints in `ResumeService`.
-- **Learn:** JSON columns vs normalized tables, REST design (GET, POST, PATCH, DELETE).
+### Phase 18 — Resume backend `[x]`
+- **Build:** `Resume` model (userId, title, JSON `sections`: personal, summary, education, experience, skills, projects; createdAt/updatedAt; cascade delete) + migration `20261223170000_add_resume`. `GET/POST /resumes`, `GET/PATCH/DELETE /resumes/:id` (`ParseUUIDPipe`; own resumes only, others 404). Nested DTO validation with length and count caps. Plan limits Free 1 / Starter 3 / Pro unlimited (`RESUME_LIMITS`, still a proposal to confirm). The old `/resume/export` stub stays until Phase 20.
+- **Learn:** JSON columns vs normalized tables, REST design (GET, POST, PATCH, DELETE). Questions are in `notes/phase-18.md`.
 - **Test:**
-  - [ ] An e2e test covers create → update → list → delete
-  - [ ] A user can't read another user's resume
+  - [x] An e2e test covers create → update → list → delete (plus bad input 400, plan limits 403, no login 401)
+  - [x] A user can't read, change or delete another user's resume (404, and it stays unchanged)
+  - [x] 7 unit tests; backend 79 unit + 73 e2e pass
 
 ### Phase 19 — Resume builder UI `[ ]`
 - **Build:** A multi-section form with a live preview and autosave.
@@ -295,3 +296,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 15 | 2026-12-23 | 2026-12-23 | Save/unsave/apply buttons with optimistic updates; Saved and Applied pages; 22 frontend tests |
 | 16 | 2026-12-23 | 2026-12-23 | Pricing page, plan badge with days left, FeatureGate/Upgrade required; 29 frontend tests |
 | 17 | 2026-12-23 | 2026-12-23 | Real dashboard counts (count, groupBy); stat cards; outage no longer logs out; 73+65 backend, 33 frontend tests |
+| 18 | 2026-12-23 | 2026-12-23 | Resume model (JSON sections) + CRUD; own resumes only; plan limits 1/3/unlimited; 79 unit + 73 e2e |

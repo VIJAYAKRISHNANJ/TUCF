@@ -26,6 +26,7 @@ model User {
 
   savedJobs         SavedJob[]
   appliedJobs       AppliedJob[]
+  resumes           Resume[]
 }
 
 model SavedJob {
@@ -56,6 +57,22 @@ model AppliedJob {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
+}
+
+/// One resume. The sections (personal details, summary, education, experience,
+/// skills, projects) are stored together as JSON: they are always read and
+/// saved as a whole, and never searched on their own.
+model Resume {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  sections  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum Role {
