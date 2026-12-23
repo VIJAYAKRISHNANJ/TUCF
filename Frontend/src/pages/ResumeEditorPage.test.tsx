@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../lib/api';
 import type { Resume } from '../resumes/types';
+import { httpError } from '../test/http';
 import { renderPage } from '../test/render';
 import { ResumeEditorPage } from './ResumeEditorPage';
 
@@ -92,5 +93,42 @@ describe('ResumeEditorPage', () => {
     await u.type(await screen.findByLabelText('Summary'), 'x');
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(await screen.findByText(/Could not save/)).toBeInTheDocument();
+  });
+
+  describe('Download PDF', () => {
+    it('saves first, then downloads the file the API names', async () => {
+      const blob = new Blob(['%PDF-1.3'], { type: 'application/pdf' });
+      get.mockImplementation((url: string) => {
+        if (url === '/resumes/r1') return Promise.resolve({ data: resume });
+        if (url === '/resumes/r1/pdf')
+          return Promise.resolve({ data: blob, headers: { 'content-disposition': 'attachment; filename="frontend-cv.pdf"' } });
+        return Promise.reject(new Error(url));
+      });
+      URL.createObjectURL = vi.fn(() => 'blob:fake');
+      URL.revokeObjectURL = vi.fn();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      open();
+      await user().click(await screen.findByRole('button', { name: 'Download PDF' }));
+
+      expect(patch).toHaveBeenCalledWith('/resumes/r1', expect.anything());
+      expect(get).toHaveBeenCalledWith('/resumes/r1/pdf', { responseType: 'blob' });
+      expect(click).toHaveBeenCalledTimes(1);
+      expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('frontend-cv.pdf');
+      expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
+      click.mockRestore();
+    });
+
+    it('shows Upgrade required when the API answers 403 (Free user)', async () => {
+      get.mockImplementation((url: string) =>
+        url === '/resumes/r1' ? Promise.resolve({ data: resume }) : Promise.reject(httpError(403, 'This feature needs the STARTER plan or higher')),
+      );
+      open();
+      await user().click(await screen.findByRole('button', { name: 'Download PDF' }));
+
+      expect(await screen.findByRole('region', { name: 'Upgrade required' })).toHaveTextContent(
+        'Resume PDF export needs the Starter plan or higher.',
+      );
+    });
   });
 });

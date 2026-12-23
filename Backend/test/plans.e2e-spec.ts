@@ -18,7 +18,6 @@ describe('Plans and guards (e2e)', () => {
 
   const paidRoutes = [
     '/ats/analyze',
-    '/resume/export',
     '/portfolio/generate',
     '/roadmap/generate',
   ];

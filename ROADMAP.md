@@ -188,12 +188,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Edits are still there after a reload (browser: created a resume, typed a summary and a company, "All changes saved", reloaded — both there)
   - [x] Component tests cover adding and removing an experience entry (form and preview), autosave after 1 s and the save-failed message; reducer tests (3); retry test; 41 frontend tests
 
-### Phase 20 — Resume PDF export `[ ]`
-- **Build:** Generate the PDF on the server with `pdfkit`, gated by `@RequirePlan('STARTER')` and returned as a download.
-- **Learn:** streams, content-type and content-disposition headers, generating files on the server.
+### Phase 20 — Resume PDF export `[x]`
+- **Build:** `ResumePdfService` draws an A4 resume with `pdfkit` (pinned to 0.20.x: 0.21's fontkit 3 is ESM-only and breaks Jest) and returns the document stream; `GET /resumes/:id/pdf` wraps it in `StreamableFile` with `application/pdf` and `attachment; filename="<safe-title>.pdf"`, gated by `@RequirePlan('STARTER')`. The old `/resume/export` stub is removed. The editor's **Download PDF** saves first, downloads the blob, and shows Upgrade required on 403.
+- **Learn:** streams, content-type and content-disposition headers, generating files on the server. Questions are in `notes/phase-20.md`.
 - **Test:**
-  - [ ] A STARTER user downloads a valid PDF; a FREE user gets 403
-  - [ ] The PDF opens and contains the user's name
+  - [x] A STARTER (trial) user downloads a valid PDF (`%PDF-` … `%%EOF`, right headers); a FREE user gets 403; another user's resume 404; no login 401
+  - [x] The PDF opens and contains the user's name (Author field in tests; opened the real file: name, contact line, sections and dates all render)
+  - [x] Backend 84 unit + 73 e2e, frontend 43 tests pass
 
 ### Phase 21 — ATS analyzer backend `[ ]`
 - **Build:** `POST /ats/analyze` accepts a resume PDF (multer, 2 MB limit, PDF only) plus a job description. Extract the text with `pdf-parse` and score keyword overlap, returning a score, matched keywords and missing keywords.
@@ -298,3 +299,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 17 | 2026-12-23 | 2026-12-23 | Real dashboard counts (count, groupBy); stat cards; outage no longer logs out; 73+65 backend, 33 frontend tests |
 | 18 | 2026-12-23 | 2026-12-23 | Resume model (JSON sections) + CRUD; own resumes only; plan limits 1/3/unlimited; 79 unit + 73 e2e |
 | 19 | 2026-12-23 | 2026-12-23 | Resume list + editor (useReducer, live preview, 1 s autosave); retry fix; 41 frontend tests |
+| 20 | 2026-12-23 | 2026-12-23 | PDF export with pdfkit, streamed, Starter+ only; Download PDF button; 84+73 backend, 43 frontend tests |

@@ -1,9 +1,11 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert } from '../components/Alert';
 import { api } from '../lib/api';
-import { messageOf } from '../lib/errors';
+import { messageOf, statusOf } from '../lib/errors';
+import { UpgradeRequired } from '../plans/UpgradeRequired';
+import { downloadResumePdf } from '../resumes/downloadPdf';
 import { editorReducer, type EditorState } from '../resumes/reducer';
 import { ResumeForm } from '../resumes/ResumeForm';
 import { ResumePreview } from '../resumes/ResumePreview';
@@ -29,6 +31,18 @@ function Editor({ resume }: { resume: Resume }) {
     [resume.id],
   );
   const status = useAutosave(state, state.version, save);
+  const [pdf, setPdf] = useState<'idle' | 'working' | 'upgrade' | { error: string }>('idle');
+
+  async function onDownload() {
+    setPdf('working');
+    try {
+      await save(state); // the PDF must include edits made in the last second
+      await downloadResumePdf(resume.id, 'resume.pdf');
+      setPdf('idle');
+    } catch (e) {
+      setPdf(statusOf(e) === 403 ? 'upgrade' : { error: messageOf(e, 'Could not create the PDF.') });
+    }
+  }
 
   return (
     <section className="space-y-6">
@@ -36,10 +50,22 @@ function Editor({ resume }: { resume: Resume }) {
         <Link to="/resumes" className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline dark:text-indigo-400">
           <ArrowLeft size={16} aria-hidden /> All resumes
         </Link>
-        <p role="status" className={`text-sm ${status === 'error' ? 'text-rose-600' : 'text-slate-500'}`}>
-          {STATUS_TEXT[status]}
-        </p>
+        <div className="flex items-center gap-4">
+          <p role="status" className={`text-sm ${status === 'error' ? 'text-rose-600' : 'text-slate-500'}`}>
+            {STATUS_TEXT[status]}
+          </p>
+          <button
+            type="button"
+            onClick={onDownload}
+            disabled={pdf === 'working'}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+          >
+            <Download size={16} aria-hidden /> {pdf === 'working' ? 'Preparing PDF…' : 'Download PDF'}
+          </button>
+        </div>
       </div>
+      {pdf === 'upgrade' && <UpgradeRequired feature="Resume PDF export" plan="STARTER" />}
+      {typeof pdf === 'object' && <Alert>{pdf.error}</Alert>}
       <div className="grid gap-8 lg:grid-cols-2">
         <ResumeForm state={state} dispatch={dispatch} />
         <div className="lg:sticky lg:top-4 lg:self-start">

@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ResumeController } from './resume.controller';
+import { ResumePdfService } from './resume-pdf.service';
 import { ResumesController } from './resumes.controller';
 import { ResumeService } from './resume.service';
 
 @Module({
-  controllers: [ResumesController, ResumeController],
-  providers: [ResumeService],
+  controllers: [ResumesController],
+  providers: [ResumeService, ResumePdfService],
 })
 export class ResumeModule {}
