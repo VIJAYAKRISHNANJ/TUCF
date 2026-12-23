@@ -149,12 +149,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Component tests with the API mocked cover idle, keyword required, loading → results, empty, 503 error, the city fallback note, and paging (7 tests; 16 frontend tests in all)
   - [ ] Manual: page 2 loads different jobs — waits for Adzuna keys (checked in the browser: the 503 state shows a friendly message)
 
-### Phase 15 — Saved and applied jobs UI `[ ]`
-- **Build:** Save, unsave and apply buttons on job cards, plus "Saved" and "Applied" pages.
-- **Learn:** optimistic UI updates, sharing state between pages.
+### Phase 15 — Saved and applied jobs UI `[x]`
+- **Build:** `MyJobsContext` loads `/jobs/saved` and `/jobs/applied` once after login and offers `save`, `unsave` and `apply` with optimistic updates and rollback. 409 → a friendly note. `JobActions` (Save/Saved, Apply/Applied; Apply opens the employer page and records it) on every card. `/saved` and `/applied` pages, protected, with empty states. Navbar links; the navbar scrolls sideways on narrow screens.
+- **Learn:** optimistic UI updates, sharing state between pages. Questions are in `notes/phase-15.md`.
 - **Test:**
-  - [ ] Saving shows immediately and is still there after a reload
-  - [ ] Saving the same job twice shows a friendly message
+  - [x] Saving shows immediately and is still there after a reload (component test with a never-answering API; in the browser: saved, reloaded `/saved`, unsaved, reloaded — gone)
+  - [x] Saving the same job twice shows a friendly message (409 test); a failed save is undone; Apply → Applied (6 tests; 22 frontend tests in all)
 
 ### Phase 16 — Plans UI `[ ]`
 - **Build:** A pricing page (Free, Starter, Pro), a plan badge in the navbar showing subscription status and days left, and an "Upgrade required" screen when the API returns 403.
@@ -290,3 +290,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 12 | 2026-12-23 | 2026-12-23 | React skeleton: router, layout, navbar, theme toggle; /api proxy to port 3000; build + lint pass |
 | 13 | 2026-12-23 | 2026-12-23 | AuthContext, protected routes, login/register pages, 401 auto-logout; 9 frontend tests; manual flow checked |
 | 14 | 2026-12-23 | 2026-12-23 | Jobs page with loading/empty/error states and paging; search kept in the URL; 16 frontend tests |
+| 15 | 2026-12-23 | 2026-12-23 | Save/unsave/apply buttons with optimistic updates; Saved and Applied pages; 22 frontend tests |

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert } from '../components/Alert';
+import { JobActions } from '../jobs/JobActions';
 import { JobCard } from '../jobs/JobCard';
 import { useJobSearch } from '../jobs/useJobSearch';
 
@@ -101,7 +102,7 @@ export function JobsPage() {
           <ul className="space-y-3">
             {state.data.jobs.map((job, index) => (
               <li key={job.id || index}>
-                <JobCard job={job} />
+                <JobCard job={job} actions={<JobActions job={job} />} />
               </li>
             ))}
           </ul>

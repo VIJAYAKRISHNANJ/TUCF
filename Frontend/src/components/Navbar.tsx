@@ -16,13 +16,15 @@ export function Navbar() {
   const links = user
     ? [
         { to: '/jobs', label: 'Jobs' },
+        { to: '/saved', label: 'Saved' },
+        { to: '/applied', label: 'Applied' },
         { to: '/dashboard', label: 'Dashboard' },
       ]
     : [{ to: '/jobs', label: 'Jobs' }];
 
   return (
     <header className="border-b border-slate-200 dark:border-slate-800">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4">
+      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-1 overflow-x-auto px-4">
         <NavLink to="/" className="mr-3 text-lg font-bold text-indigo-600 dark:text-indigo-400">
           TUCF
         </NavLink>
