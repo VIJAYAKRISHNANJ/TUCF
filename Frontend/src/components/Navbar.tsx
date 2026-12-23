@@ -1,10 +1,6 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/useAuth';
 import { ThemeToggle } from './ThemeToggle';
-
-const links = [
-  { to: '/jobs', label: 'Jobs' },
-  { to: '/dashboard', label: 'Dashboard' },
-];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium ${
@@ -14,10 +10,20 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const links = user
+    ? [
+        { to: '/jobs', label: 'Jobs' },
+        { to: '/dashboard', label: 'Dashboard' },
+      ]
+    : [{ to: '/jobs', label: 'Jobs' }];
+
   return (
     <header className="border-b border-slate-200 dark:border-slate-800">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
-        <NavLink to="/" className="mr-4 text-lg font-bold text-indigo-600 dark:text-indigo-400">
+      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4">
+        <NavLink to="/" className="mr-3 text-lg font-bold text-indigo-600 dark:text-indigo-400">
           TUCF
         </NavLink>
         {links.map((link) => (
@@ -25,16 +31,34 @@ export function Navbar() {
             {link.label}
           </NavLink>
         ))}
-        <div className="ml-auto flex items-center gap-2">
-          <NavLink to="/login" className={linkClass}>
-            Log in
-          </NavLink>
-          <NavLink
-            to="/register"
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-          >
-            Sign up
-          </NavLink>
+        <div className="ml-auto flex items-center gap-1">
+          {user ? (
+            <>
+              <span className="hidden px-2 text-sm text-slate-500 sm:inline">{user.name}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('/'); // leave protected pages first
+                  logout();
+                }}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className={linkClass}>
+                Log in
+              </NavLink>
+              <NavLink
+                to="/register"
+                className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+              >
+                Sign up
+              </NavLink>
+            </>
+          )}
           <ThemeToggle />
         </div>
       </nav>

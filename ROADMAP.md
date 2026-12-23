@@ -135,12 +135,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] `npm run build` and `npm run lint` pass
   - [x] The theme toggle survives a page reload (switched to light, reloaded on `/jobs`: still light, `localStorage.theme = light`)
 
-### Phase 13 — Login and register UI `[ ]`
-- **Build:** An axios client with an interceptor that adds the `Authorization` header and logs out on 401. Login and Register pages, an `AuthContext`, and protected routes.
-- **Learn:** `useState`, `useEffect`, Context, controlled forms, where to store tokens and the risks of each option.
+### Phase 13 — Login and register UI `[x]`
+- **Build:** `lib/api.ts` interceptors add `Authorization: Bearer` and, on a 401 for a request that carried a token, clear it and fire a logout event. `AuthContext` (+ `useAuth`) loads the user with `GET /auth/me`, and exposes `login`, `register` (then logs in), `logout` and `refreshUser`. `ProtectedRoute` sends visitors to `/login` and back after. Login and Register pages with the API's rules checked first, and clear messages for 401, 409 and 429. The navbar shows the user's name and Log out. Token in `localStorage` (trade-offs in the notes).
+- **Learn:** `useState`, `useEffect`, Context, controlled forms, where to store tokens and the risks of each option. Questions are in `notes/phase-13.md`.
 - **Test:**
-  - [ ] Add Vitest + React Testing Library, and test that the login form shows errors and calls the API
-  - [ ] Manual: register → login → refresh the page and stay logged in → log out
+  - [x] Vitest + React Testing Library: the login form shows errors without calling the API, sends the typed values, saves the token, and shows messages for 401 and 429; the API client adds the header and logs out on 401 only (9 tests)
+  - [x] Manual: register → lands on the dashboard → reload stays logged in → log out → `/dashboard` goes to `/login`
 
 ### Phase 14 — Job search UI `[ ]`
 - **Build:** A search page with keyword and location inputs, result cards, pagination using `hasMore`, and loading, empty and error states.
@@ -288,3 +288,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 10 | 2026-12-23 | 2026-12-23 | Unique (userId, jobId) + dedupe migration; 409 on repeats; DELETE /jobs/saved/:jobId; 65 unit + 59 e2e pass |
 | 11 | 2026-12-23 | 2026-12-23 | Search cached 10 min; global 100/min rate limit; lint clean; 71 unit + 62 e2e pass |
 | 12 | 2026-12-23 | 2026-12-23 | React skeleton: router, layout, navbar, theme toggle; /api proxy to port 3000; build + lint pass |
+| 13 | 2026-12-23 | 2026-12-23 | AuthContext, protected routes, login/register pages, 401 auto-logout; 9 frontend tests; manual flow checked |

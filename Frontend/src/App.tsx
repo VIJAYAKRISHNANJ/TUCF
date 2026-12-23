@@ -1,18 +1,28 @@
 import { Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from './auth/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { RegisterPage } from './pages/RegisterPage';
 
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="login" element={<PlaceholderPage title="Log in" phase={13} />} />
-        <Route path="register" element={<PlaceholderPage title="Sign up" phase={13} />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
         <Route path="jobs" element={<PlaceholderPage title="Jobs" phase={14} />} />
-        <Route path="dashboard" element={<PlaceholderPage title="Dashboard" phase={17} />} />
+        <Route
+          path="dashboard"
+          element={
+            <ProtectedRoute>
+              <PlaceholderPage title="Dashboard" phase={17} />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
