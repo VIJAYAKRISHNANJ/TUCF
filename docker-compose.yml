@@ -1,9 +1,17 @@
-# Local development database for TUCF.
-# Start:  docker compose up -d
-# Stop:   docker compose down        (data is kept in the tucf_pgdata volume)
-# Wipe:   docker compose down -v     (deletes all database data)
+# TUCF with Docker.
 #
-# Values come from the .env file next to this one (copy .env.example to .env).
+# Development database only (what you use day to day):
+#   docker compose up -d                 Postgres on localhost:5433
+#
+# The whole app (Postgres + API + web), like production (Phase 29):
+#   docker compose --profile app up -d --build
+#   then open http://localhost:8080 (or WEB_PORT, if you set it)
+#
+# Stop:  docker compose --profile app down     (data is kept in tucf_pgdata)
+# Wipe:  docker compose down -v                (deletes all database data)
+#
+# Values come from .env next to this file (POSTGRES_*) and Backend/.env
+# (JWT_SECRET, Adzuna and Razorpay keys). Neither file is ever committed.
 
 services:
   postgres:
@@ -24,6 +32,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    profiles: ["app"]
+    build: ./Backend
+    container_name: tucf-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Secrets and API keys from Backend/.env ...
+    env_file: ./Backend/.env
+    # ... and these win over it: inside Docker the database is "postgres:5432".
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      PORT: "3000"
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-8080}
+      APP_URL: http://localhost:${WEB_PORT:-8080}
+      TRUST_PROXY: "1" # nginx is in front
+      LOG_FORMAT: json
+    # No ports: only nginx (frontend) talks to the API.
+
+  frontend:
+    profiles: ["app"]
+    build: ./Frontend
+    container_name: tucf-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # WEB_PORT=8088 docker compose ... if 8080 is taken on your machine.
+      - "${WEB_PORT:-8080}:80"
 
 volumes:
   tucf_pgdata:
