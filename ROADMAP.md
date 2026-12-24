@@ -258,12 +258,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Every error response has the same shape (e2e: 404, 401, 400, malformed JSON, 503; unit: 500 hides details)
   - [x] Backend 189 unit + 135 e2e
 
-### Phase 28 — Continuous integration `[ ]`
-- **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. Backend lint is already clean (since Phase 11).
-- **Learn:** CI/CD concepts, YAML workflows, GitHub Actions service containers.
+### Phase 28 — Continuous integration `[x]`
+- **Build:** `.github/workflows/ci.yml` on every push and pull request. Backend job: `npm ci`, `prisma generate`, `lint:check` (no --fix), unit tests, e2e tests against a `postgres:17-alpine` service container named `tucf_test`, build. Frontend job: `npm ci`, lint, Vitest, build. Node 24, npm cache, newer pushes cancel older runs.
+- **Learn:** CI/CD concepts, YAML workflows, GitHub Actions service containers. Questions are in `notes/phase-28.md`.
 - **Test:**
-  - [ ] A green check on GitHub
-  - [ ] A deliberately broken test turns the check red (then revert it)
+  - [x] A green check on GitHub (first run on `93dedc0`: both jobs passed)
+  - [x] A deliberately broken test turns the check red (then revert it): pushed to a throwaway branch `ci-red-check`; the frontend job failed at its Tests step; branch deleted, `main` never had it
 
 ### Phase 29 — Docker and deployment `[ ]`
 - **Build:** Dockerfiles for the backend and frontend, plus a `docker-compose.yml` with Postgres, backend and frontend. Deploy to a host of your choice, with secrets set on the server rather than in git.
@@ -314,3 +314,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 25 | 2026-12-24 | 2026-12-24 | Razorpay test-mode payments: order, Checkout verify, signed webhook, idempotent markPaid; free upgrade endpoints removed; 164+116 backend, 61 frontend |
 | 26 | 2026-12-24 | 2026-12-24 | helmet, CORS from env, startup secret check, one-time hashed reset tokens, token version logout, audit with reasons; 181+124 backend, 65 frontend |
 | 27 | 2026-12-24 | 2026-12-24 | One error shape with request ids, request log lines, LOG_LEVEL/LOG_FORMAT, /health with DB check, graceful shutdown; 189+135 backend |
+| 28 | 2026-12-24 | 2026-12-24 | GitHub Actions: lint, unit, e2e (Postgres service) and build for both apps; green on main, red on a broken-test branch |
