@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { Layout } from './components/Layout';
+import { AtsPage } from './pages/AtsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
 import { JobsPage } from './pages/JobsPage';
@@ -69,7 +70,7 @@ export default function App() {
           element={
             <ProtectedRoute>
               <FeatureGate feature="ats">
-                <PlaceholderPage title="ATS analyzer" phase={22} />
+                <AtsPage />
               </FeatureGate>
             </ProtectedRoute>
           }

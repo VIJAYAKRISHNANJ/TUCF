@@ -1,13 +1,18 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Post,
+  Req,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/auth.guard';
+import type { AuthenticatedRequest } from '../auth/authenticated-user';
 import { RequirePlan } from '../common/require-plan.decorator';
 import { AtsService } from './ats.service';
 import { AnalyzeResumeDto } from './dto/analyze.dto';
@@ -37,9 +42,21 @@ export class AtsController {
   })
   @UseInterceptors(FileInterceptor('resume', resumeUploadOptions))
   analyze(
+    @Req() req: AuthenticatedRequest,
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body() body: AnalyzeResumeDto,
   ) {
-    return this.ats.analyze(file, body.jobDescription);
+    return this.ats.analyze(req.user, file, body.jobDescription);
+  }
+
+  /**
+   * Past results. Only a login is needed: a user whose plan ended still sees
+   * their own history (FRD PLAN-03 keeps their data).
+   */
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('results')
+  results(@Req() req: AuthenticatedRequest) {
+    return this.ats.history(req.user.id);
   }
 }

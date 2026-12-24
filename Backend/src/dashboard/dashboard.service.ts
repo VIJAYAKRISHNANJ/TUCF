@@ -22,8 +22,9 @@ export type DashboardData = {
     company: string;
     appliedAt: Date;
   }[];
-  // Filled in by later phases (ATS 22, portfolio 23, roadmaps 24).
-  atsScore: number;
+  /** Score of the latest ATS analysis; null before the first one. */
+  atsScore: number | null;
+  // Filled in by later phases (portfolio 23, roadmaps 24).
   portfolioViews: number;
   roadmapProgress: number;
 };
@@ -39,8 +40,8 @@ export class DashboardService {
     const userId = user.id;
     const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
 
-    // The four simple queries run in one transaction (one consistent snapshot).
-    const [jobsSaved, jobsApplied, appliedLast7Days, recent] =
+    // The simple queries run in one transaction (one consistent snapshot).
+    const [jobsSaved, jobsApplied, appliedLast7Days, recent, latestAts] =
       await this.prisma.$transaction([
         this.prisma.savedJob.count({ where: { userId } }),
         this.prisma.appliedJob.count({ where: { userId } }),
@@ -52,6 +53,11 @@ export class DashboardService {
           orderBy: { appliedAt: 'desc' },
           take: 5,
           select: { jobId: true, title: true, company: true, appliedAt: true },
+        }),
+        this.prisma.atsResult.findFirst({
+          where: { userId },
+          orderBy: { createdAt: 'desc' },
+          select: { score: true },
         }),
       ]);
 
@@ -86,7 +92,7 @@ export class DashboardService {
         applications: row._count._all,
       })),
       recentApplications: recent,
-      atsScore: 0,
+      atsScore: latestAts?.score ?? null,
       portfolioViews: 0,
       roadmapProgress: 0,
     };

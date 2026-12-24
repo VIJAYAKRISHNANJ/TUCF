@@ -4,21 +4,53 @@ import {
   UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
-import { scoreResume, type AtsScore } from './keywords';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import type { AuthenticatedUser } from '../auth/authenticated-user';
+import { getEffectivePlan } from '../common/plans';
+import { scoreResume } from './keywords';
 import { PdfTextService } from './pdf-text.service';
 
 const PDF_MAGIC = Buffer.from('%PDF-');
 
+/** How many past results GET /ats/results returns. */
+export const HISTORY_SIZE = 10;
+
 export type UploadedPdf = { buffer: Buffer; size: number };
+
+/** First line of the job description, shortened: a label for the history. */
+export function jobTitleOf(jobDescription: string) {
+  const firstLine =
+    jobDescription
+      .split('\n')
+      .map((line) => line.trim())
+      .find(Boolean) ?? 'Job description';
+  return firstLine.length > 80 ? `${firstLine.slice(0, 77)}...` : firstLine;
+}
+
+const RESULT_FIELDS = {
+  id: true,
+  jobTitle: true,
+  score: true,
+  matched: true,
+  missing: true,
+  related: true,
+  semantic: true,
+  createdAt: true,
+} satisfies Prisma.AtsResultSelect;
 
 @Injectable()
 export class AtsService {
-  constructor(private readonly pdfText: PdfTextService) {}
+  constructor(
+    private readonly pdfText: PdfTextService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async analyze(
+    user: AuthenticatedUser,
     file: UploadedPdf | undefined,
     jobDescription: string,
-  ): Promise<AtsScore> {
+  ) {
     if (!file) {
       throw new BadRequestException(
         'Upload your resume as a PDF in the "resume" field',
@@ -41,6 +73,33 @@ export class AtsService {
       );
     }
 
-    return scoreResume(text, jobDescription);
+    // Semantic (similar word) matching is a Pro feature (FRD ATS-03).
+    const semantic = getEffectivePlan(user).plan === 'PRO';
+    const result = scoreResume(text, jobDescription, { semantic });
+
+    const saved = await this.prisma.atsResult.create({
+      data: {
+        userId: user.id,
+        jobTitle: jobTitleOf(jobDescription),
+        score: result.score,
+        matched: result.matched,
+        missing: result.missing,
+        related: result.related,
+        semantic,
+      },
+      select: { id: true, jobTitle: true, createdAt: true },
+    });
+
+    return { ...saved, ...result };
+  }
+
+  /** The user's latest results, newest first. */
+  history(userId: string) {
+    return this.prisma.atsResult.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY_SIZE,
+      select: RESULT_FIELDS,
+    });
   }
 }

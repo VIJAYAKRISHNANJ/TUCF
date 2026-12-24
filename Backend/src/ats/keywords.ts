@@ -60,11 +60,13 @@ const NO_STEM = new Set([
 /**
  * A very small stemmer: "apis" -> "api", "databases" -> "database", so a
  * plural in the job and a singular in the resume still match. Words ending in
- * ss, us or sis (class, status, analysis) and the names above are left alone.
+ * ss, us or sis (class, status, analysis), the names above, and names with
+ * dots or symbols (node.js, c#) are left alone.
  */
 export function normalizeToken(word: string): string {
   if (
     word.length > 3 &&
+    /^[a-z]+$/.test(word) &&
     word.endsWith('s') &&
     !/(ss|us|sis)$/.test(word) &&
     !NO_STEM.has(word)
@@ -74,8 +76,40 @@ export function normalizeToken(word: string): string {
   return word;
 }
 
+/**
+ * Different spellings of the same skill (Phase 22). Both the job and the
+ * resume are mapped through this, so "JS" in one matches "JavaScript" in the
+ * other. Keys are words as `tokenize` returns them.
+ */
+export const SYNONYMS: Record<string, string> = {
+  js: 'javascript',
+  ecmascript: 'javascript',
+  ts: 'typescript',
+  reactjs: 'react',
+  'react.js': 'react',
+  node: 'node.js',
+  nodejs: 'node.js',
+  'vue.js': 'vue',
+  vuejs: 'vue',
+  nextjs: 'next.js',
+  postgres: 'postgresql',
+  psql: 'postgresql',
+  mongo: 'mongodb',
+  k8s: 'kubernetes',
+  golang: 'go',
+  py: 'python',
+  'c#.net': 'c#',
+  csharp: 'c#',
+  gcp: 'google-cloud',
+};
+
+/** The form a word is matched by: synonyms first, then the stemmer. */
+export function canonical(word: string): string {
+  return SYNONYMS[word] ?? normalizeToken(word);
+}
+
 export type Keyword = {
-  /** The normalized form used for matching. */
+  /** The canonical form used for matching. */
   key: string;
   /** The word as first written in the job description, for display. */
   label: string;
@@ -94,7 +128,7 @@ export function extractKeywords(
   const byKey = new Map<string, Keyword>();
   for (const word of tokenize(jobText)) {
     if (STOP_WORDS.has(word)) continue;
-    const key = normalizeToken(word);
+    const key = canonical(word);
     if (STOP_WORDS.has(key)) continue;
     const seen = byKey.get(key);
     if (seen) seen.count += 1;
@@ -104,26 +138,109 @@ export function extractKeywords(
   return [...byKey.values()].sort((a, b) => b.count - a.count).slice(0, max);
 }
 
+/**
+ * How much a keyword counts: the number of times the job uses it, capped at
+ * 3, so a word repeated ten times can't decide the whole score.
+ */
+export const weightOf = (keyword: Keyword) => Math.min(keyword.count, 3);
+
+/** Character trigrams of a word, with # marking its start and end. */
+export function trigrams(word: string): Map<string, number> {
+  const padded = `#${word}#`;
+  const grams = new Map<string, number>();
+  for (let i = 0; i + 3 <= padded.length; i++) {
+    const gram = padded.slice(i, i + 3);
+    grams.set(gram, (grams.get(gram) ?? 0) + 1);
+  }
+  return grams;
+}
+
+/**
+ * Cosine similarity of two words' trigram vectors: 1 for the same word, 0 for
+ * words with no trigram in common. "analytics" vs "analytical" is about 0.74;
+ * "java" vs "javascript" about 0.47.
+ */
+export function similarity(a: string, b: string): number {
+  const va = trigrams(a);
+  const vb = trigrams(b);
+  let dot = 0;
+  for (const [gram, n] of va) dot += n * (vb.get(gram) ?? 0);
+  const norm = (v: Map<string, number>) =>
+    Math.sqrt([...v.values()].reduce((sum, n) => sum + n * n, 0));
+  return dot / (norm(va) * norm(vb));
+}
+
+/** Words at least this similar count as related (half credit). */
+export const RELATED_THRESHOLD = 0.55;
+
 export type AtsScore = {
-  /** 0 to 100: the share of the job's keywords found in the resume. */
+  /**
+   * 0 to 100: the weighted share of the job's keywords found in the resume.
+   * A related word (semantic matching) earns half of its keyword's weight.
+   */
   score: number;
   matched: string[];
   missing: string[];
+  /** Missing keywords with a similar word in the resume (Pro only). */
+  related: { keyword: string; foundAs: string }[];
   totalKeywords: number;
+  /** Whether semantic (similar word) matching was used. */
+  semantic: boolean;
 };
 
-export function scoreResume(resumeText: string, jobText: string): AtsScore {
+export function scoreResume(
+  resumeText: string,
+  jobText: string,
+  { semantic = false } = {},
+): AtsScore {
   const keywords = extractKeywords(jobText);
-  const resumeWords = new Set(tokenize(resumeText).map(normalizeToken));
+  const resumeWords = new Set(tokenize(resumeText).map(canonical));
 
   const matched: string[] = [];
   const missing: string[] = [];
+  const related: AtsScore['related'] = [];
+  let earned = 0;
+  let total = 0;
+
   for (const keyword of keywords) {
-    (resumeWords.has(keyword.key) ? matched : missing).push(keyword.label);
+    const weight = weightOf(keyword);
+    total += weight;
+    if (resumeWords.has(keyword.key)) {
+      matched.push(keyword.label);
+      earned += weight;
+      continue;
+    }
+    const near = semantic ? closestWord(keyword.key, resumeWords) : null;
+    if (near) {
+      related.push({ keyword: keyword.label, foundAs: near });
+      earned += weight / 2;
+    } else {
+      missing.push(keyword.label);
+    }
   }
 
-  const score = keywords.length
-    ? Math.round((matched.length / keywords.length) * 100)
-    : 0;
-  return { score, matched, missing, totalKeywords: keywords.length };
+  return {
+    score: total ? Math.round((earned / total) * 100) : 0,
+    matched,
+    missing,
+    related,
+    totalKeywords: keywords.length,
+    semantic,
+  };
+}
+
+/** The resume word most similar to `key`, if any reaches the threshold. */
+function closestWord(key: string, words: Set<string>): string | null {
+  if (key.length < 4) return null; // "go" vs "goal" says nothing
+  let best: string | null = null;
+  let bestScore = RELATED_THRESHOLD;
+  for (const word of words) {
+    if (word.length < 4 || STOP_WORDS.has(word)) continue;
+    const score = similarity(key, word);
+    if (score >= bestScore) {
+      best = word;
+      bestScore = score;
+    }
+  }
+  return best;
 }

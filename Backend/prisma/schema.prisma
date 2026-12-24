@@ -27,6 +27,7 @@ model User {
   savedJobs         SavedJob[]
   appliedJobs       AppliedJob[]
   resumes           Resume[]
+  atsResults        AtsResult[]
 }
 
 model SavedJob {
@@ -73,6 +74,25 @@ model Resume {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// One ATS analysis (Phase 22). Only the outcome is kept, not the resume
+/// file or the full job description.
+model AtsResult {
+  id        String   @id @default(uuid())
+  userId    String
+  /// First line of the job description, shortened, to tell results apart.
+  jobTitle  String
+  score     Int
+  matched   String[]
+  missing   String[]
+  related   Json     @default("[]")
+  semantic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 enum Role {

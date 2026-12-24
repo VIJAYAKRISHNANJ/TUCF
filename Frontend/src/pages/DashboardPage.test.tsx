@@ -19,7 +19,7 @@ function data(overrides: Partial<DashboardData> = {}): DashboardData {
     appliedLast7Days: 1,
     topCompanies: [{ company: 'Acme', applications: 2 }],
     recentApplications: [{ jobId: 'j1', title: 'React Developer', company: 'Acme', appliedAt: '2026-12-22T10:00:00Z' }],
-    atsScore: 0,
+    atsScore: 72,
     portfolioViews: 0,
     roadmapProgress: 0,
     ...overrides,
@@ -51,6 +51,7 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: /Saved jobs 3/ })).toHaveAttribute('href', '/saved');
     expect(screen.getByRole('link', { name: /Applied 2/ })).toHaveAttribute('href', '/applied');
     expect(screen.getByText('React Developer')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Latest ATS score 72/ })).toHaveAttribute('href', '/ats');
   });
 
   it('gives a Free user the basic counts, and locks the paid tools', async () => {
@@ -60,6 +61,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Free plan')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Applied 2/ })).toBeInTheDocument();
     expect(screen.queryByText('Recent applications')).not.toBeInTheDocument();
+    expect(screen.queryByText('Latest ATS score')).not.toBeInTheDocument();
     expect(await screen.findAllByLabelText('Locked')).toHaveLength(3);
   });
 });

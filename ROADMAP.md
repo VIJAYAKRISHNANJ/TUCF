@@ -203,12 +203,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Unit tests for the scoring function on fixed sample texts give the expected scores (16 tests: tokenizer, stemmer, keywords, scores 33/100/0, empty job)
   - [x] Uploading a non-PDF (415), a fake PDF (415) or a file over 2 MB (413) is rejected; a real pdfkit-made PDF is scored (8 e2e tests); backend 104 unit + 81 e2e pass
 
-### Phase 22 — ATS UI and smarter matching `[ ]`
-- **Build:** An upload page with a score gauge and keyword chips. Optionally add semantic matching with `@huggingface/transformers` embeddings. Save results so the dashboard can show the latest ATS score.
-- **Learn:** embeddings and cosine similarity (at a basic level), running ML models in JS.
+### Phase 22 — ATS UI and smarter matching `[x]`
+- **Build:** `/ats` page (upload + job box, client-side PDF/2 MB checks, score ring, found/similar/missing chips, recent analyses). `AtsResult` model + migration `20261224090000_add_ats_result`; `GET /ats/results` (last 10, login only); dashboard `atsScore` = latest (null before the first). Matching: synonyms, keyword weights (cap 3), and for Pro half credit for similar words by cosine similarity of character trigrams (threshold 0.55). Replaced `pdf-parse` (its old pdf.js failed ~1 in 8 valid PDFs) with `pdfjs-dist` 3.11 legacy. Fixed the stemmer cutting `node.js`. Real embeddings (`@huggingface/transformers`) were not used: model download, network and ESM; see the notes.
+- **Learn:** embeddings and cosine similarity (at a basic level), running ML models in JS. Questions are in `notes/phase-22.md`.
 - **Test:**
-  - [ ] A resume that matches the job scores higher than an unrelated one
-  - [ ] The dashboard shows the latest ATS score
+  - [x] A resume that matches the job scores higher than an unrelated one (unit and e2e)
+  - [x] The dashboard shows the latest ATS score (e2e; in the browser: uploaded a PDF, scored 50, dashboard showed 50)
+  - [x] 30-PDF regression test for the parser; 6 AtsPage tests; backend 120 unit + 85 e2e, frontend 49
 
 ### Phase 23 — Portfolio `[ ]`
 - **Build:** A `Portfolio` model (slug, bio, projects, links) with an editor, a public page at `/p/:slug` that needs no login, and a view counter.
@@ -301,3 +302,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 19 | 2026-12-23 | 2026-12-23 | Resume list + editor (useReducer, live preview, 1 s autosave); retry fix; 41 frontend tests |
 | 20 | 2026-12-23 | 2026-12-23 | PDF export with pdfkit, streamed, Starter+ only; Download PDF button; 84+73 backend, 43 frontend tests |
 | 21 | 2026-12-24 | 2026-12-24 | POST /ats/analyze: PDF upload (2 MB, PDF only, byte check), pdf-parse, keyword score; 104 unit + 81 e2e |
+| 22 | 2026-12-24 | 2026-12-24 | ATS page (gauge, chips, history); results saved, latest on dashboard; synonyms, weights, Pro trigram-cosine matching; pdf-parse → pdfjs-dist; 120+85 backend, 49 frontend |

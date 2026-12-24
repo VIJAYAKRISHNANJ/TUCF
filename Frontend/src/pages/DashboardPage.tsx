@@ -18,7 +18,8 @@ export type DashboardData = {
   appliedLast7Days: number;
   topCompanies: { company: string; applications: number }[];
   recentApplications: { jobId: string; title: string; company: string; appliedAt: string }[];
-  atsScore: number;
+  /** Latest ATS analysis; null before the first one. */
+  atsScore: number | null;
   portfolioViews: number;
   roadmapProgress: number;
 };
@@ -84,6 +85,17 @@ export function DashboardPage() {
           icon={<CalendarDays size={16} aria-hidden />}
         />
       </div>
+
+      {full && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Latest ATS score"
+            value={data.atsScore ?? '—'}
+            icon={<Sparkles size={16} aria-hidden />}
+            to="/ats"
+          />
+        </div>
+      )}
 
       {full ? (
         <div className="grid gap-6 md:grid-cols-2">
