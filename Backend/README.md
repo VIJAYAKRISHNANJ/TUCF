@@ -46,6 +46,7 @@ The test setup refuses to run on any database whose name does not end in `_test`
 | subscription | `/subscription/upgrade`, `/subscription/status` | Working (no payment yet) |
 | dashboard | `GET /dashboard` (any logged-in user) | Placeholder data |
 | resumes | `GET/POST /resumes`, `GET/PATCH/DELETE /resumes/:id`, `GET /resumes/:id/pdf` (Starter+) | Working (limits: Free 1, Starter 3, Pro unlimited) |
-| ats, portfolio, roadmap | `POST /ats/analyze`, `/portfolio/generate`, `/roadmap/generate` | Stubs, protected by `@RequirePlan('STARTER')` |
+| ats | `POST /ats/analyze` (multipart: `resume` PDF ≤ 2 MB, `jobDescription`) | Keyword score, matched and missing keywords; Starter+ |
+| portfolio, roadmap | `/portfolio/generate`, `/roadmap/generate` | Stubs, protected by `@RequirePlan('STARTER')` |
 
 **Plans:** `getEffectivePlan()` in `src/common/plans.ts` is the only place that decides a user's plan. A new user gets a 2-day trial that counts as STARTER. Mark a paid route with `@RequirePlan('STARTER')` or `@RequirePlan('PRO')`: no token gives 401, a lower plan gives 403.

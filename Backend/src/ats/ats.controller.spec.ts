@@ -1,18 +1,17 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { AtsController } from './ats.controller';
+import { AtsService } from './ats.service';
 
 describe('AtsController', () => {
-  let controller: AtsController;
+  it('passes the file and the job description to the service', async () => {
+    const analyze = jest.fn().mockResolvedValue({ score: 50 });
+    const controller = new AtsController({ analyze } as unknown as AtsService);
+    const file = { buffer: Buffer.from('%PDF-'), size: 5 };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [AtsController],
-    }).compile();
-
-    controller = module.get<AtsController>(AtsController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+    await expect(
+      controller.analyze(file as Express.Multer.File, {
+        jobDescription: 'React developer',
+      }),
+    ).resolves.toEqual({ score: 50 });
+    expect(analyze).toHaveBeenCalledWith(file, 'React developer');
   });
 });

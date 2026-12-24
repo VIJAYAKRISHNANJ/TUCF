@@ -196,12 +196,12 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] The PDF opens and contains the user's name (Author field in tests; opened the real file: name, contact line, sections and dates all render)
   - [x] Backend 84 unit + 73 e2e, frontend 43 tests pass
 
-### Phase 21 — ATS analyzer backend `[ ]`
-- **Build:** `POST /ats/analyze` accepts a resume PDF (multer, 2 MB limit, PDF only) plus a job description. Extract the text with `pdf-parse` and score keyword overlap, returning a score, matched keywords and missing keywords.
-- **Learn:** file uploads, validating uploads safely, basic text processing (tokenizing, stop words).
+### Phase 21 — ATS analyzer backend `[x]`
+- **Build:** `POST /ats/analyze` (multipart: `resume` PDF + `jobDescription`, 30–20000 chars), Starter+ only. Multer memory storage, 2 MB / 1 file, `fileFilter` PDF only (415), plus a `%PDF-` byte check; broken PDF 400, no text (scan) 422. Text via `pdf-parse` 1.1.1 (`lib/pdf-parse.js`, max 10 pages). `keywords.ts`: tokenizer that keeps c++/c#/node.js, stop words + job-ad filler, tiny stemmer, top 30 keywords by frequency, score = matched ÷ keywords.
+- **Learn:** file uploads, validating uploads safely, basic text processing (tokenizing, stop words). Questions are in `notes/phase-21.md`.
 - **Test:**
-  - [ ] Unit tests for the scoring function on fixed sample texts give the expected scores
-  - [ ] Uploading a non-PDF or a too-large file is rejected
+  - [x] Unit tests for the scoring function on fixed sample texts give the expected scores (16 tests: tokenizer, stemmer, keywords, scores 33/100/0, empty job)
+  - [x] Uploading a non-PDF (415), a fake PDF (415) or a file over 2 MB (413) is rejected; a real pdfkit-made PDF is scored (8 e2e tests); backend 104 unit + 81 e2e pass
 
 ### Phase 22 — ATS UI and smarter matching `[ ]`
 - **Build:** An upload page with a score gauge and keyword chips. Optionally add semantic matching with `@huggingface/transformers` embeddings. Save results so the dashboard can show the latest ATS score.
@@ -300,3 +300,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 18 | 2026-12-23 | 2026-12-23 | Resume model (JSON sections) + CRUD; own resumes only; plan limits 1/3/unlimited; 79 unit + 73 e2e |
 | 19 | 2026-12-23 | 2026-12-23 | Resume list + editor (useReducer, live preview, 1 s autosave); retry fix; 41 frontend tests |
 | 20 | 2026-12-23 | 2026-12-23 | PDF export with pdfkit, streamed, Starter+ only; Download PDF button; 84+73 backend, 43 frontend tests |
+| 21 | 2026-12-24 | 2026-12-24 | POST /ats/analyze: PDF upload (2 MB, PDF only, byte check), pdf-parse, keyword score; 104 unit + 81 e2e |
