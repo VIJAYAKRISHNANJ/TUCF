@@ -18,6 +18,7 @@ import { PortfolioModule } from './portfolio/portfolio.module';
 import { AtsModule } from './ats/ats.module';
 import { RoadmapModule } from './roadmap/roadmap.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     AtsModule,
     RoadmapModule,
     DashboardModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [

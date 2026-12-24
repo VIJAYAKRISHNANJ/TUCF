@@ -230,14 +230,16 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 
 ## Part F — Production
 
-### Phase 25 — Real payments `[ ]`
-- **Build:** At the moment any logged-in user can call `POST /subscription/upgrade/pro` and get PRO for free. Integrate a payment provider in **test mode** (for example Razorpay or Stripe). Upgrade the user only after the provider's webhook has been signature-verified. Remove or lock down the direct upgrade endpoints.
-- **Learn:** payment flows, webhooks, signature verification, idempotency (a webhook arriving twice must not double-upgrade).
+### Phase 25 — Real payments `[x]`
+- **Build:** Razorpay (test mode). `Payment` model + migration `20261224180000_add_payments`. `POST /payments/order` (plan rules, price from env, order via `RazorpayClient`), `POST /payments/verify` (Checkout HMAC of order|payment with the key secret), `POST /payments/webhook` (HMAC of the raw body with the webhook secret; `rawBody: true`), `GET /payments/prices`. One idempotent `markPaid()` (`updateMany where status CREATED` in a transaction) upgrades for 30 days; amount checked; constant-time compare; live keys refused unless `PAYMENTS_LIVE=true`. Removed `POST /subscription/upgrade*`. Frontend: Plans page shows prices and opens Razorpay Checkout, then verifies; a closed window changes nothing.
+- **Learn:** payment flows, webhooks, signature verification, idempotency (a webhook arriving twice must not double-upgrade). Questions are in `notes/phase-25.md`.
 - **Test:**
-  - [ ] A test-mode payment upgrades the plan
-  - [ ] A webhook with a tampered signature is rejected
-  - [ ] Replaying the same webhook changes nothing
-  - [ ] Calling the old upgrade endpoint directly no longer works
+  - [x] A test-mode payment upgrades the plan (e2e with a fake Razorpay and a signed webhook, and via Checkout verify)
+  - [ ] Manual: a real Razorpay test-card payment — waits for Razorpay test keys (checked in the browser: prices show, Upgrade says "Payments are not set up yet")
+  - [x] A webhook with a tampered signature is rejected (401; plan unchanged)
+  - [x] Replaying the same webhook changes nothing (same end date, one PAID row; webhook after verify also no-op)
+  - [x] Calling the old upgrade endpoint directly no longer works (404 for all three)
+  - [x] Backend 164 unit + 116 e2e, frontend 61 tests
 
 ### Phase 26 — Security hardening `[ ]`
 - **Build:** Add `helmet`, read the allowed CORS origins from env, check that `JWT_SECRET` is long enough at startup, add password reset (a token with an expiry), and remove logs that print user data.
@@ -307,3 +309,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 22 | 2026-12-24 | 2026-12-24 | ATS page (gauge, chips, history); results saved, latest on dashboard; synonyms, weights, Pro trigram-cosine matching; pdf-parse → pdfjs-dist; 120+85 backend, 49 frontend |
 | 23 | 2026-12-24 | 2026-12-24 | Portfolio model + API, public /p/:slug with view counter and meta tags, editor; 409 on taken slug; 132+97 backend, 55 frontend |
 | 24 | 2026-12-24 | 2026-12-24 | Roadmap models + seed (3 templates × 10 steps), start/tick API with plan limits, checklist UI, dashboard 30% check; 147+106 backend, 59 frontend |
+| 25 | 2026-12-24 | 2026-12-24 | Razorpay test-mode payments: order, Checkout verify, signed webhook, idempotent markPaid; free upgrade endpoints removed; 164+116 backend, 61 frontend |

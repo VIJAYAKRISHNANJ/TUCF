@@ -114,9 +114,9 @@ describe('Input validation (e2e)', () => {
       );
     });
 
-    it('POST /subscription/upgrade rejects an unknown plan', async () => {
+    it('POST /payments/order rejects an unknown plan', async () => {
       const res = await http()
-        .post('/subscription/upgrade')
+        .post('/payments/order')
         .set('Authorization', `Bearer ${token}`)
         .send({ plan: 'gold' })
         .expect(400);

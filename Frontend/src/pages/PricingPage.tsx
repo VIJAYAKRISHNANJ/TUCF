@@ -1,10 +1,12 @@
 import { Check, Minus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import type { Role } from '../auth/types';
 import { Alert } from '../components/Alert';
+import { api } from '../lib/api';
 import { messageOf } from '../lib/errors';
+import { formatPrice, PaymentCancelled } from '../plans/checkout';
 import { hasPlan, PLAN_LABEL, PLAN_ROWS } from '../plans/plans';
 import { useSubscription } from '../plans/useSubscription';
 
@@ -20,7 +22,15 @@ export function PricingPage() {
   const { status: authStatus } = useAuth();
   const { status, plan, upgrade } = useSubscription();
   const [busy, setBusy] = useState<Role | null>(null);
-  const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'error' | 'success' | 'info'; text: string } | null>(null);
+  const [prices, setPrices] = useState<{ currency: string; STARTER: number; PRO: number } | null>(null);
+
+  useEffect(() => {
+    api
+      .get<{ currency: string; STARTER: number; PRO: number }>('/payments/prices')
+      .then((res) => setPrices(res.data))
+      .catch(() => setPrices(null)); // the table still works without prices
+  }, []);
 
   async function onUpgrade(target: 'STARTER' | 'PRO') {
     setBusy(target);
@@ -29,7 +39,8 @@ export function PricingPage() {
       await upgrade(target);
       setMessage({ tone: 'success', text: `You are now on ${PLAN_LABEL[target]} for 30 days.` });
     } catch (error) {
-      setMessage({ tone: 'error', text: messageOf(error) });
+      if (error instanceof PaymentCancelled) setMessage({ tone: 'info', text: 'Payment cancelled. Nothing was charged.' });
+      else setMessage({ tone: 'error', text: messageOf(error, error instanceof Error ? error.message : undefined) });
     } finally {
       setBusy(null);
     }
@@ -42,7 +53,9 @@ export function PricingPage() {
     <section className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-3xl font-bold">Plans</h1>
-        <p className="text-slate-500">Plans last 30 days. Prices are not set yet; upgrades are free test upgrades until payments arrive.</p>
+        <p className="text-slate-500">
+          Plans last 30 days. You pay in Razorpay's secure window (test mode: no real money); your plan changes once the payment is confirmed.
+        </p>
       </div>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
@@ -54,6 +67,9 @@ export function PricingPage() {
               {PLANS.map((p) => (
                 <th key={p} className="p-3 text-center">
                   <div className="text-base font-semibold">{PLAN_LABEL[p]}</div>
+                  <div className="text-xs font-normal text-slate-500">
+                    {p === 'FREE' ? 'Free' : prices ? `${formatPrice(prices[p], prices.currency)} / 30 days` : ''}
+                  </div>
                   {authStatus === 'authenticated' && plan === p && (
                     <div className="text-xs font-normal text-emerald-600">{status?.isTrial ? 'Your trial' : 'Your plan'}</div>
                   )}
@@ -90,7 +106,7 @@ export function PricingPage() {
                       onClick={() => onUpgrade(p)}
                       className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
                     >
-                      {busy === p ? 'Upgrading…' : `Upgrade to ${PLAN_LABEL[p]}`}
+                      {busy === p ? 'Opening payment…' : `Upgrade to ${PLAN_LABEL[p]}`}
                     </button>
                   )}
                 </td>

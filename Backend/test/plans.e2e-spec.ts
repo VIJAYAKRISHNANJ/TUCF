@@ -125,12 +125,19 @@ describe('Plans and guards (e2e)', () => {
       await call(route).set('Authorization', `Bearer ${token}`).expect(403);
     });
 
-    it('gets the paid routes back after upgrading to STARTER', async () => {
-      await http()
-        .post('/subscription/upgrade')
-        .set('Authorization', `Bearer ${token}`)
-        .send({ plan: 'starter' })
-        .expect(201);
+    it('gets the paid routes back once a paid STARTER plan is active', async () => {
+      // A verified payment does this (test/payments.e2e-spec.ts); here the
+      // plan is set directly so this file only tests the guard.
+      const user = await prisma.user.findFirstOrThrow({
+        where: { email: `plan-expired-${stamp}@test.local` },
+      });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          role: 'STARTER',
+          subscriptionEnd: new Date(Date.now() + 30 * 86_400_000),
+        },
+      });
       await expectOpen('POST /ats/analyze', token);
     });
   });

@@ -5,6 +5,7 @@ import { Navbar } from '../components/Navbar';
 import { api } from '../lib/api';
 import { tokenStore } from '../lib/token';
 import { PricingPage } from '../pages/PricingPage';
+import { httpError } from '../test/http';
 import { renderPage } from '../test/render';
 import { FeatureGate } from './FeatureGate';
 import { daysLeft, hasPlan, type SubscriptionStatus } from './plans';
@@ -28,6 +29,22 @@ function loggedIn(...statuses: SubscriptionStatus[]) {
     if (url === '/subscription/status') return Promise.resolve({ data: queue.length > 1 ? queue.shift() : queue[0] });
     return Promise.resolve({ data: [] });
   });
+}
+
+const ORDER = { keyId: 'rzp_test_x', orderId: 'order_1', amount: 49900, currency: 'INR', plan: 'PRO', name: 'Asha', email: 'a@b.co' };
+const PAID = { razorpay_order_id: 'order_1', razorpay_payment_id: 'pay_1', razorpay_signature: 'a'.repeat(64) };
+
+/** Stands in for Razorpay Checkout: pays at once, or closes the window. */
+function fakeCheckout(outcome: 'pay' | 'close') {
+  type Options = { handler: (r: typeof PAID) => void; modal: { ondismiss: () => void } };
+  window.Razorpay = class {
+    constructor(private options: Options) {}
+    on() {}
+    open() {
+      if (outcome === 'pay') this.options.handler(PAID);
+      else this.options.modal.ondismiss();
+    }
+  } as unknown as typeof window.Razorpay;
 }
 
 describe('plan rules', () => {
@@ -92,7 +109,10 @@ describe('plans UI', () => {
       status({}),
       status({ role: 'PRO', plan: 'PRO', isActive: true, subscriptionEnd: inDays(30) }),
     );
-    post.mockResolvedValueOnce({ data: {} });
+    fakeCheckout('pay');
+    post.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/payments/order' ? ORDER : { changed: true, plan: 'PRO' } }),
+    );
     renderPage(
       <>
         <Navbar />
@@ -103,10 +123,33 @@ describe('plans UI', () => {
     expect(await screen.findByTestId('plan-badge')).toHaveTextContent('Free · Upgrade');
     await userEvent.click(screen.getByRole('button', { name: 'Upgrade to Pro' }));
 
-    expect(post).toHaveBeenCalledWith('/subscription/upgrade', { plan: 'PRO' });
+    expect(post).toHaveBeenCalledWith('/payments/order', { plan: 'PRO' });
+    expect(post).toHaveBeenCalledWith('/payments/verify', PAID);
     expect(await screen.findByText('You are now on Pro for 30 days.')).toBeInTheDocument();
     expect(screen.getByTestId('plan-badge')).toHaveTextContent('Pro · 30 days left');
     expect(tokenStore.get()).toBe('tok');
+  });
+
+  it('changes nothing when the payment window is closed', async () => {
+    loggedIn(status({}));
+    fakeCheckout('close');
+    post.mockReset();
+    post.mockResolvedValue({ data: ORDER });
+    renderPage(<PricingPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Upgrade to Pro' }));
+    expect(await screen.findByText('Payment cancelled. Nothing was charged.')).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalledWith('/payments/verify', expect.anything());
+    expect(screen.getByRole('button', { name: 'Upgrade to Pro' })).toBeEnabled();
+  });
+
+  it('shows the server message when payments are not set up (503)', async () => {
+    loggedIn(status({}));
+    post.mockReset();
+    post.mockRejectedValue(httpError(503, 'Payments are not set up yet'));
+    renderPage(<PricingPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Upgrade to Starter' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Payments are not set up yet');
   });
 
   it('offers no Starter button to a Pro user (no downgrade)', async () => {

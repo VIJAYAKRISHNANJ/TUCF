@@ -1,6 +1,6 @@
 # TUCF — Career Development Platform
 
-A full-stack career platform: job search, saved and applied jobs, subscription plans, and (in progress) a resume builder, ATS resume analyzer, portfolio and career roadmap.
+A full-stack career platform: job search, saved and applied jobs, a resume builder with PDF export, an ATS resume analyzer, a public portfolio, career roadmaps, and paid plans through Razorpay (test mode).
 
 | Part | Stack | Folder |
 |---|---|---|

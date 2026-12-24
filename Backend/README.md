@@ -43,7 +43,8 @@ The test setup refuses to run on any database whose name does not end in `_test`
 |---|---|---|
 | auth | `POST /auth/register`, `POST /auth/login` (5 per minute), `GET /auth/me` | Working |
 | jobs | `GET /jobs/search` (public), `POST /jobs/save`, `GET /jobs/saved`, `DELETE /jobs/saved/:jobId`, `POST /jobs/apply`, `GET /jobs/applied` | Working (Adzuna API; needs keys) |
-| subscription | `/subscription/upgrade`, `/subscription/status` | Working (no payment yet) |
+| subscription | `GET /subscription/status` | Plan, trial and end date (read-only) |
+| payments | `GET /payments/prices`, `POST /payments/order`, `POST /payments/verify`, `POST /payments/webhook` | Razorpay test mode; plan changes only after a verified signature |
 | dashboard | `GET /dashboard` (any logged-in user) | Placeholder data |
 | resumes | `GET/POST /resumes`, `GET/PATCH/DELETE /resumes/:id`, `GET /resumes/:id/pdf` (Starter+) | Working (limits: Free 1, Starter 3, Pro unlimited) |
 | ats | `POST /ats/analyze` (multipart: `resume` PDF ≤ 2 MB, `jobDescription`), `GET /ats/results` | Weighted keyword score with synonyms; Pro adds similar-word credit; results saved; Starter+ to analyze |

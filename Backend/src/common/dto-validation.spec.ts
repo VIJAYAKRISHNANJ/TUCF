@@ -3,7 +3,7 @@ import { validate } from 'class-validator';
 import { RegisterDto } from '../auth/Dto/register.dto';
 import { LoginDto } from '../auth/Dto/login.dto';
 import { ApplyJobDto } from '../jobs/dto/apply-job.dto';
-import { UpgradeSubscriptionDto } from '../subscription/dto/upgrade-subscription.dto';
+import { CreateOrderDto } from '../payments/dto/payment.dto';
 
 // Same steps the ValidationPipe runs: plain JSON -> DTO instance (transforms) -> validate.
 async function check<T extends object>(cls: new () => T, body: object) {
@@ -70,9 +70,9 @@ describe('ApplyJobDto', () => {
   });
 });
 
-describe('UpgradeSubscriptionDto', () => {
+describe('CreateOrderDto', () => {
   it('accepts lower-case plan names', async () => {
-    const { dto, fields } = await check(UpgradeSubscriptionDto, {
+    const { dto, fields } = await check(CreateOrderDto, {
       plan: 'pro',
     });
     expect(fields).toEqual([]);
@@ -80,8 +80,8 @@ describe('UpgradeSubscriptionDto', () => {
   });
 
   it('rejects unknown plans', async () => {
-    expect(
-      (await check(UpgradeSubscriptionDto, { plan: 'gold' })).fields,
-    ).toContain('plan');
+    expect((await check(CreateOrderDto, { plan: 'gold' })).fields).toContain(
+      'plan',
+    );
   });
 });

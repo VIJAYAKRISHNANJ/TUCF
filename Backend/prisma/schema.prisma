@@ -31,6 +31,7 @@ model User {
   portfolio         Portfolio?
   roadmaps          UserRoadmap[]
   stepProgress      StepProgress[]
+  payments          Payment[]
 }
 
 model SavedJob {
@@ -163,6 +164,34 @@ model StepProgress {
   step   RoadmapStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
 
   @@id([userId, stepId])
+}
+
+/// One plan purchase (Phase 25). Created with the provider's order; becomes
+/// PAID once, when a signature-verified confirmation arrives.
+model Payment {
+  id        String        @id @default(uuid())
+  userId    String
+  plan      Role
+  /// In the smallest unit (paise for INR).
+  amount    Int
+  currency  String        @default("INR")
+  provider  String        @default("razorpay")
+  /// The provider's order id (order_...).
+  orderId   String        @unique
+  /// The provider's payment id (pay_...), set when paid.
+  paymentId String?       @unique
+  status    PaymentStatus @default(CREATED)
+  createdAt DateTime      @default(now())
+  paidAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
 }
 
 enum Role {

@@ -4,7 +4,9 @@ import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: keep the exact bytes of each request too, so the payment
+  // webhook can check its signature (Phase 25).
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   app.enableCors({
     // Allow local React frontend origin for browser requests + preflight checks.
