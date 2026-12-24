@@ -1,5 +1,7 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
+import { randomBytes } from 'node:crypto';
 
 export type RazorpayOrder = {
   id: string;
@@ -18,6 +20,21 @@ export type RazorpayOrder = {
 export class RazorpayClient {
   private readonly logger = new Logger(RazorpayClient.name);
 
+  constructor(private readonly config: ConfigService) {}
+
+  /**
+   * RAZORPAY_FAKE_ORDERS=true makes up order ids without calling Razorpay, for
+   * the browser end-to-end tests (Phase 30). Refused in production, where it
+   * would let anyone "pay" with a signature from the test secret.
+   */
+  private fakeOrders() {
+    if (this.config.get('RAZORPAY_FAKE_ORDERS') !== 'true') return false;
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('RAZORPAY_FAKE_ORDERS is not allowed in production');
+    }
+    return true;
+  }
+
   async createOrder(
     keys: { keyId: string; keySecret: string },
     order: {
@@ -27,6 +44,15 @@ export class RazorpayClient {
       notes: Record<string, string>;
     },
   ): Promise<RazorpayOrder> {
+    if (this.fakeOrders()) {
+      return {
+        id: `order_fake${randomBytes(6).toString('hex')}`,
+        amount: order.amount,
+        currency: order.currency,
+        receipt: order.receipt,
+        status: 'created',
+      };
+    }
     try {
       const res = await axios.post<RazorpayOrder>(
         'https://api.razorpay.com/v1/orders',

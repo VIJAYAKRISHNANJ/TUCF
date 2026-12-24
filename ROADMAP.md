@@ -265,21 +265,21 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] A green check on GitHub (first run on `93dedc0`: both jobs passed)
   - [x] A deliberately broken test turns the check red (then revert it): pushed to a throwaway branch `ci-red-check`; the frontend job failed at its Tests step; branch deleted, `main` never had it
 
-### Phase 29 — Docker and deployment `[ ]`
-- **Build:** Dockerfiles for the backend and frontend, plus a `docker-compose.yml` with Postgres, backend and frontend. Deploy to a host of your choice, with secrets set on the server rather than in git.
-- **Learn:** containers, images vs containers, environment-specific config, HTTPS and domains.
+### Phase 29 — Docker and deployment `[x]` (live deploy waits for a host)
+- **Build:** `Backend/Dockerfile` (multi-stage, prod and no optional packages, non-root `node` user, `HEALTHCHECK` on /health) with `docker-entrypoint.sh` (`prisma migrate deploy` → seed → `exec node`); `Frontend/Dockerfile` (Vite build → nginx serving the SPA and proxying `/api`, security headers, 1-year asset cache); `docker-compose.yml` gains `backend` and `frontend` under the `app` profile (web on `WEB_PORT`, default 8080; API not published). `TRUST_PROXY` so the rate limit sees visitors, not nginx; `dotenv` moved to dependencies; `.gitattributes` keeps `*.sh` LF; `.dockerignore` keeps `.env` out of images. Deployment guide: `docs/DEPLOY.md` (VPS + Caddy HTTPS, secrets on the server, webhook, releases, backups).
+- **Learn:** containers, images vs containers, environment-specific config, HTTPS and domains. Questions are in `notes/phase-29.md`.
 - **Test:**
-  - [ ] `docker compose up` runs the whole stack locally
-  - [ ] The live URL works: register, search and save a job
-  - [ ] Production migrations ran with `prisma migrate deploy`
+  - [x] `docker compose up` runs the whole stack locally (`docker compose --profile app up -d --build`; on this machine `WEB_PORT=8088` because 8080 is taken): all three containers healthy, /api/health 200, sign-up and dashboard through nginx, JSON logs, API runs as `node`, a faked `X-Forwarded-For` can't dodge the login limit
+  - [ ] The live URL works: register, search and save a job — **waits for you to pick a host and domain** (steps in `docs/DEPLOY.md`); search also needs Adzuna keys
+  - [x] Production migrations ran with `prisma migrate deploy` (the container runs it on every start, before the API; it found the 16 migrations already applied here, and CI applies all of them to a fresh database on every run)
 
-### Phase 30 — Final E2E, polish and docs `[ ]`
-- **Build:** Playwright end-to-end tests for the full journey (register → search → save → build resume → ATS → upgrade with a test payment → export PDF). Do a performance pass (lazy routes, database indexes). Write a complete README with setup steps, architecture and screenshots.
-- **Learn:** browser end-to-end testing, Lighthouse, writing documentation for others.
+### Phase 30 — Final E2E, polish and docs `[x]`
+- **Build:** Playwright journey (`Frontend/e2e/journey.spec.ts`): register → search (Adzuna faked) → save → resume → PDF export → ATS on that PDF → upgrade to Pro with a signed test payment (Checkout faked, signature checked by the real API; `RAZORPAY_FAKE_ORDERS`, refused in production) → dashboard. `playwright.config.ts` starts its own API (3100, tucf_test, migrate + seed) and Vite (5180); Edge locally, Chromium in a third CI job. Performance: 13 lazy-loaded pages; indexes `SavedJob(userId, savedAt)` and `AppliedJob(userId, appliedAt)`. Dark-mode contrast fix. New README (features, screenshots, architecture, setup, settings, tests, layout) and `docs/DEPLOY.md`. ATS stop words gain "wanted", "hiring", "seeking".
+- **Learn:** browser end-to-end testing, Lighthouse, writing documentation for others. Questions are in `notes/phase-30.md`.
 - **Test:**
-  - [ ] Playwright suite is green locally and in CI
-  - [ ] Lighthouse score of at least 80 for performance and accessibility
-  - [ ] A friend can set up the project from the README alone
+  - [x] Playwright suite is green locally and in CI (locally in Edge; CI result in the progress log)
+  - [x] Lighthouse score of at least 80 for performance and accessibility: 100 / 100 / 100 (performance, accessibility, best practices) on `/` and `/login` after fixing dark-mode contrast (was 94)
+  - [ ] A friend can set up the project from the README alone — needs a person; the README was written for exactly that
 
 ---
 

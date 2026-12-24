@@ -53,6 +53,8 @@ model SavedJob {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
+  /// The Saved page lists newest first (Phase 30).
+  @@index([userId, savedAt])
 }
 
 model AppliedJob {
@@ -68,6 +70,8 @@ model AppliedJob {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
+  /// Dashboard: "applied in the last 7 days" and the 5 latest (Phase 30).
+  @@index([userId, appliedAt])
 }
 
 /// One resume. The sections (personal details, summary, education, experience,

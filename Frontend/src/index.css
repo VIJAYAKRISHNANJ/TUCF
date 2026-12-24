@@ -10,3 +10,10 @@
     @apply bg-slate-950 text-slate-100;
   }
 }
+
+/* Accessibility (Phase 30): slate-500 on the dark background is a 4.23:1
+   contrast, under the 4.5:1 that small text needs (WCAG AA). On dark pages
+   the muted text uses slate-400 instead (7.1:1). */
+html.dark .text-slate-500 {
+  color: theme('colors.slate.400');
+}

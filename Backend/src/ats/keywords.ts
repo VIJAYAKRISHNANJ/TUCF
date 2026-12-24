@@ -21,7 +21,7 @@ export const STOP_WORDS = new Set(
   ideal including join know knowledge knows least looking make must need needed new nice
   opportunity plus preferred proficiency proficient required requirement
   requirements responsibilities responsible role skill skills solid strong team
-  teams understanding use using want well within work working year years`
+  teams understanding use using want wanted hiring seeking well within work working year years`
     .split(/\s+/)
     .filter(Boolean),
 );

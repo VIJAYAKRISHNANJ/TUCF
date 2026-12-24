@@ -1,23 +1,28 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { Layout } from './components/Layout';
-import { AtsPage } from './pages/AtsPage';
-import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
-import { JobsPage } from './pages/JobsPage';
 import { LoginPage } from './pages/LoginPage';
-import { MyJobsPage } from './pages/MyJobsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
-import { PortfolioEditorPage } from './pages/PortfolioEditorPage';
-import { PricingPage } from './pages/PricingPage';
-import { PublicPortfolioPage } from './pages/PublicPortfolioPage';
 import { FeatureGate } from './plans/FeatureGate';
 import { RegisterPage } from './pages/RegisterPage';
-import { ResumeEditorPage } from './pages/ResumeEditorPage';
-import { ResumesPage } from './pages/ResumesPage';
-import { RoadmapPage } from './pages/RoadmapPage';
-import { RoadmapsPage } from './pages/RoadmapsPage';
+
+// Pages load their code when first opened (Phase 30): the first visit downloads
+// the shell, the home and the login pages only. Layout shows a fallback meanwhile.
+const AtsPage = lazy(() => import('./pages/AtsPage').then((m) => ({ default: m.AtsPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
+const MyJobsPage = lazy(() => import('./pages/MyJobsPage').then((m) => ({ default: m.MyJobsPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/PasswordResetPages').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/PasswordResetPages').then((m) => ({ default: m.ResetPasswordPage })));
+const PortfolioEditorPage = lazy(() => import('./pages/PortfolioEditorPage').then((m) => ({ default: m.PortfolioEditorPage })));
+const PricingPage = lazy(() => import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })));
+const PublicPortfolioPage = lazy(() => import('./pages/PublicPortfolioPage').then((m) => ({ default: m.PublicPortfolioPage })));
+const ResumeEditorPage = lazy(() => import('./pages/ResumeEditorPage').then((m) => ({ default: m.ResumeEditorPage })));
+const ResumesPage = lazy(() => import('./pages/ResumesPage').then((m) => ({ default: m.ResumesPage })));
+const RoadmapPage = lazy(() => import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage })));
+const RoadmapsPage = lazy(() => import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage })));
 
 export default function App() {
   return (
