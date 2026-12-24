@@ -43,6 +43,7 @@ The test setup refuses to run on any database whose name does not end in `_test`
 |---|---|---|
 | auth | `POST /auth/register`, `POST /auth/login` (5 per minute), `GET /auth/me` | Working |
 | jobs | `GET /jobs/search` (public), `POST /jobs/save`, `GET /jobs/saved`, `DELETE /jobs/saved/:jobId`, `POST /jobs/apply`, `GET /jobs/applied` | Working (Adzuna API; needs keys) |
+| health | `GET /health` | Database check for monitors and Docker; 200 or 503 |
 | subscription | `GET /subscription/status` | Plan, trial and end date (read-only) |
 | payments | `GET /payments/prices`, `POST /payments/order`, `POST /payments/verify`, `POST /payments/webhook` | Razorpay test mode; plan changes only after a verified signature |
 | dashboard | `GET /dashboard` (any logged-in user) | Placeholder data |

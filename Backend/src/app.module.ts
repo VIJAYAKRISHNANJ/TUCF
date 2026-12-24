@@ -1,5 +1,11 @@
-import { Module, ValidationPipe } from '@nestjs/common';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+  ValidationPipe,
+} from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -20,6 +26,9 @@ import { RoadmapModule } from './roadmap/roadmap.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PaymentsModule } from './payments/payments.module';
 import { validateEnv } from './common/env';
+import { AllExceptionsFilter } from './common/all-exceptions.filter';
+import { RequestIdMiddleware } from './common/request-id.middleware';
+import { HealthController, HealthService } from './health/health.controller';
 
 @Module({
   imports: [
@@ -61,9 +70,12 @@ import { validateEnv } from './common/env';
     DashboardModule,
     PaymentsModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, HealthController],
   providers: [
     AppService,
+    HealthService,
+    // One error shape for every response (Phase 27).
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
     // Apply the rate limit above to every route.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Validate every request body against its DTO class.
@@ -77,4 +89,11 @@ import { validateEnv } from './common/env';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Request id + one log line per request, on every route.
+    consumer
+      .apply(RequestIdMiddleware)
+      .forRoutes({ path: '{*path}', method: RequestMethod.ALL }); // '/' included
+  }
+}

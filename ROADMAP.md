@@ -250,12 +250,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] The password reset token works once, then expires (e2e: works once, second use 400, expired 400, newer link replaces older, old login token 401, 4th request a minute 429)
   - [x] Backend 181 unit + 124 e2e, frontend 65 tests
 
-### Phase 27 — Errors, logging and health `[ ]`
-- **Build:** A global exception filter with a consistent error format, structured logging, a `GET /health` endpoint that checks the database, and graceful shutdown.
-- **Learn:** observability basics, log levels, what health checks are used for.
+### Phase 27 — Errors, logging and health `[x]`
+- **Build:** `AllExceptionsFilter` (APP_FILTER): every error is `{ statusCode, error, message, path, timestamp, requestId }`; unexpected errors become a plain 500 and are logged with their stack; Prisma P2025 → 404; malformed JSON → 400 without parser details; no query strings in `path` or messages. `RequestIdMiddleware`: `X-Request-Id` (a safe caller id is kept) and one log line per request (method, path, status, ms, id; never bodies, queries or headers). `createLogger()`: `LOG_LEVEL`, `LOG_FORMAT=json`. `GET /health`: `SELECT 1` within 2 s, 200 or 503, never rate limited. `enableShutdownHooks()` for graceful shutdown.
+- **Learn:** observability basics, log levels, what health checks are used for. Questions are in `notes/phase-27.md`.
 - **Test:**
-  - [ ] `/health` returns 200 normally and an error when the database is stopped
-  - [ ] Every error response has the same shape
+  - [x] `/health` returns 200 normally and an error when the database is stopped (e2e with a refusing database: 503; by hand: `docker stop tucf-postgres` → 503, start → 200 without restarting the API)
+  - [x] Every error response has the same shape (e2e: 404, 401, 400, malformed JSON, 503; unit: 500 hides details)
+  - [x] Backend 189 unit + 135 e2e
 
 ### Phase 28 — Continuous integration `[ ]`
 - **Build:** A GitHub Actions workflow that, on every push, runs lint, unit tests, e2e tests (with a Postgres service) and the build for both apps. Backend lint is already clean (since Phase 11).
@@ -312,3 +313,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 24 | 2026-12-24 | 2026-12-24 | Roadmap models + seed (3 templates × 10 steps), start/tick API with plan limits, checklist UI, dashboard 30% check; 147+106 backend, 59 frontend |
 | 25 | 2026-12-24 | 2026-12-24 | Razorpay test-mode payments: order, Checkout verify, signed webhook, idempotent markPaid; free upgrade endpoints removed; 164+116 backend, 61 frontend |
 | 26 | 2026-12-24 | 2026-12-24 | helmet, CORS from env, startup secret check, one-time hashed reset tokens, token version logout, audit with reasons; 181+124 backend, 65 frontend |
+| 27 | 2026-12-24 | 2026-12-24 | One error shape with request ids, request log lines, LOG_LEVEL/LOG_FORMAT, /health with DB check, graceful shutdown; 189+135 backend |
