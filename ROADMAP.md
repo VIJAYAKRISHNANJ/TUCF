@@ -277,7 +277,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 - **Build:** Playwright journey (`Frontend/e2e/journey.spec.ts`): register → search (Adzuna faked) → save → resume → PDF export → ATS on that PDF → upgrade to Pro with a signed test payment (Checkout faked, signature checked by the real API; `RAZORPAY_FAKE_ORDERS`, refused in production) → dashboard. `playwright.config.ts` starts its own API (3100, tucf_test, migrate + seed) and Vite (5180); Edge locally, Chromium in a third CI job. Performance: 13 lazy-loaded pages; indexes `SavedJob(userId, savedAt)` and `AppliedJob(userId, appliedAt)`. Dark-mode contrast fix. New README (features, screenshots, architecture, setup, settings, tests, layout) and `docs/DEPLOY.md`. ATS stop words gain "wanted", "hiring", "seeking".
 - **Learn:** browser end-to-end testing, Lighthouse, writing documentation for others. Questions are in `notes/phase-30.md`.
 - **Test:**
-  - [x] Playwright suite is green locally and in CI (locally in Edge; CI result in the progress log)
+  - [x] Playwright suite is green locally and in CI (locally in Edge; on GitHub the "Browser journey" job passed on `81786ac`). A second test checks FRD UI-02: all 11 main pages fit a 360 px phone with no sideways scroll
   - [x] Lighthouse score of at least 80 for performance and accessibility: 100 / 100 / 100 (performance, accessibility, best practices) on `/` and `/login` after fixing dark-mode contrast (was 94)
   - [ ] A friend can set up the project from the README alone — needs a person; the README was written for exactly that
 
@@ -315,3 +315,5 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 26 | 2026-12-24 | 2026-12-24 | helmet, CORS from env, startup secret check, one-time hashed reset tokens, token version logout, audit with reasons; 181+124 backend, 65 frontend |
 | 27 | 2026-12-24 | 2026-12-24 | One error shape with request ids, request log lines, LOG_LEVEL/LOG_FORMAT, /health with DB check, graceful shutdown; 189+135 backend |
 | 28 | 2026-12-24 | 2026-12-24 | GitHub Actions: lint, unit, e2e (Postgres service) and build for both apps; green on main, red on a broken-test branch |
+| 29 | 2026-12-24 | 2026-12-24 | API and web images, compose --profile app (all healthy locally), migrations on start, TRUST_PROXY, deploy guide; live URL waits for a host |
+| 30 | 2026-12-24 | 2026-12-24 | Playwright journey + 360 px phone test, green locally and in CI; lazy pages, date indexes, Lighthouse 100/100/100, new README |

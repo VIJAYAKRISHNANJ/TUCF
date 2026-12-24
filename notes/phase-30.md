@@ -10,6 +10,8 @@
 - The API's `RAZORPAY_FAKE_ORDERS=true` makes up order ids without calling Razorpay. It is refused in production.
 - Locally the test uses the Edge already on Windows; CI uses Playwright's Chromium. It runs as a third CI job, after the backend and frontend jobs pass.
 
+**Phone check** (`Frontend/e2e/mobile.spec.ts`, FRD UI-02): a new user at 360 × 740 opens 11 main pages. Each must show its heading and must not scroll sideways. All pass.
+
 **2. Performance pass**
 - **Lazy routes:** 13 pages load their code when first opened (`React.lazy` + `Suspense` in `Layout`). The first visit downloads only the app shell and the home, login and sign-up pages. The rest, about 60 KB of page code, comes later. Most of the main bundle (91 KB gzipped) is React, the router and axios, which every page needs.
 - **Database indexes:** `SavedJob(userId, savedAt)` and `AppliedJob(userId, appliedAt)`, for the dashboard's "last 7 days" and "latest 5" and the Saved page order. With today's small tables Postgres may still scan the table; the indexes pay off as rows grow.
