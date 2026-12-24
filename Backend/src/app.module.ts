@@ -19,6 +19,7 @@ import { AtsModule } from './ats/ats.module';
 import { RoadmapModule } from './roadmap/roadmap.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PaymentsModule } from './payments/payments.module';
+import { validateEnv } from './common/env';
 
 @Module({
   imports: [
@@ -28,6 +29,8 @@ import { PaymentsModule } from './payments/payments.module';
       // database); the first file that defines a variable wins.
       envFilePath:
         process.env.NODE_ENV === 'test' ? ['.env.test', '.env'] : ['.env'],
+      // Stop at startup if a required setting is missing or unsafe (Phase 26).
+      validate: validateEnv,
     }),
     PrismaModule, // one shared database connection for the whole app
 

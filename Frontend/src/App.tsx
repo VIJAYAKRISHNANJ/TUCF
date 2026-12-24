@@ -8,6 +8,7 @@ import { JobsPage } from './pages/JobsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyJobsPage } from './pages/MyJobsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { PortfolioEditorPage } from './pages/PortfolioEditorPage';
 import { PricingPage } from './pages/PricingPage';
 import { PublicPortfolioPage } from './pages/PublicPortfolioPage';
@@ -25,6 +26,8 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="jobs" element={<JobsPage />} />
         <Route
           path="saved"

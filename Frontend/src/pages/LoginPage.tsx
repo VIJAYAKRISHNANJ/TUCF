@@ -66,6 +66,11 @@ export function LoginPage() {
           error={errors.password}
           onChange={(e) => setValues({ ...values, password: e.target.value })}
         />
+        <p className="text-right text-sm">
+          <Link to="/forgot-password" className="text-indigo-600 hover:underline dark:text-indigo-400">
+            Forgot password?
+          </Link>
+        </p>
         <button
           type="submit"
           disabled={submitting}

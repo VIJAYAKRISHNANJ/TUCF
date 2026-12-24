@@ -1,15 +1,28 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './auth.guard';
 import { RegisterDto } from './Dto/register.dto';
 import { LoginDto } from './Dto/login.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './Dto/password-reset.dto';
+import { PasswordResetService } from './password-reset.service';
 import type { AuthenticatedRequest } from './authenticated-user';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private passwordReset: PasswordResetService,
+  ) {}
 
   @Post('register')
   register(@Body() body: RegisterDto) {
@@ -31,5 +44,20 @@ export class AuthController {
   @Get('me')
   me(@Req() req: AuthenticatedRequest) {
     return req.user;
+  }
+
+  // Phase 26: password reset. Strict limits: each request may send an email.
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @Post('forgot-password')
+  @HttpCode(200)
+  forgotPassword(@Body() body: ForgotPasswordDto) {
+    return this.passwordReset.requestReset(body.email);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('reset-password')
+  @HttpCode(200)
+  resetPassword(@Body() body: ResetPasswordDto) {
+    return this.passwordReset.resetPassword(body.token, body.password);
   }
 }

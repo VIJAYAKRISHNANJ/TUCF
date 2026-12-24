@@ -62,7 +62,7 @@ export class JobsService {
     const key = JobsService.searchCacheKey(query, location, page);
     const cached = await this.cache.get<JobSearchResponse>(key);
     if (cached) {
-      this.logger.debug(`cache hit ${key}`);
+      this.logger.debug('job search served from cache'); // no search words: they are user data
       return cached;
     }
 

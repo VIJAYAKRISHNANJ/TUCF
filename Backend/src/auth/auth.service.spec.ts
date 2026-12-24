@@ -81,6 +81,7 @@ describe('AuthService', () => {
       email: 'a@b.co',
       role: 'FREE',
       password: await bcrypt.hash('longenough', 4),
+      tokenVersion: 2,
     });
 
     it('rejects an unknown email', async () => {
@@ -111,9 +112,8 @@ describe('AuthService', () => {
         role: 'FREE',
       });
       expect(result.user).not.toHaveProperty('password');
-      expect(jwt.sign).toHaveBeenCalledWith(
-        expect.objectContaining({ sub: 'u1', email: 'a@b.co', role: 'FREE' }),
-      );
+      // Only the id goes in the token (Phase 26): it is readable by its holder.
+      expect(jwt.sign).toHaveBeenCalledWith({ sub: 'u1', ver: 2 });
     });
   });
 });

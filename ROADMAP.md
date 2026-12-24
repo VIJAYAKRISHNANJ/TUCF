@@ -241,13 +241,14 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Calling the old upgrade endpoint directly no longer works (404 for all three)
   - [x] Backend 164 unit + 116 e2e, frontend 61 tests
 
-### Phase 26 — Security hardening `[ ]`
-- **Build:** Add `helmet`, read the allowed CORS origins from env, check that `JWT_SECRET` is long enough at startup, add password reset (a token with an expiry), and remove logs that print user data.
-- **Learn:** the OWASP Top 10 (basics), CORS, security headers, `npm audit`.
+### Phase 26 — Security hardening `[x]`
+- **Build:** `helmet` and CORS origins from `CORS_ORIGINS` in one `configureApp()` (used by main.ts and tests). Startup check (`validateEnv`): `JWT_SECRET` ≥ 32 characters and `DATABASE_URL` set, empty placeholders count as unset. Password reset: `POST /auth/forgot-password` (same answer for any email, 3/min) and `POST /auth/reset-password` (5/min); 32-byte token, only its SHA-256 stored, 30 minutes, once; a reset bumps `tokenVersion` so every older login token gets 401. Login token now holds only `{ sub, ver }`. Search words no longer logged. Swagger off in production unless `SWAGGER=true`; `PORT` from env. Frontend `/forgot-password`, `/reset-password` (token removed from the address bar). No email provider yet: the link goes to the dev console.
+- **Learn:** the OWASP Top 10 (basics), CORS, security headers, `npm audit`. Questions are in `notes/phase-26.md`.
 - **Test:**
-  - [ ] `npm audit` has no high or critical issues (or each one has a written reason)
-  - [ ] Response headers include the helmet defaults
-  - [ ] The password reset token works once, then expires
+  - [x] `npm audit` has no high or critical issues (or each one has a written reason): fixes applied; every remaining one has a reason in `notes/phase-26.md`; frontend production dependencies have 0
+  - [x] Response headers include the helmet defaults (e2e; checked with `curl -I`; Swagger UI still works)
+  - [x] The password reset token works once, then expires (e2e: works once, second use 400, expired 400, newer link replaces older, old login token 401, 4th request a minute 429)
+  - [x] Backend 181 unit + 124 e2e, frontend 65 tests
 
 ### Phase 27 — Errors, logging and health `[ ]`
 - **Build:** A global exception filter with a consistent error format, structured logging, a `GET /health` endpoint that checks the database, and graceful shutdown.
@@ -310,3 +311,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 23 | 2026-12-24 | 2026-12-24 | Portfolio model + API, public /p/:slug with view counter and meta tags, editor; 409 on taken slug; 132+97 backend, 55 frontend |
 | 24 | 2026-12-24 | 2026-12-24 | Roadmap models + seed (3 templates × 10 steps), start/tick API with plan limits, checklist UI, dashboard 30% check; 147+106 backend, 59 frontend |
 | 25 | 2026-12-24 | 2026-12-24 | Razorpay test-mode payments: order, Checkout verify, signed webhook, idempotent markPaid; free upgrade endpoints removed; 164+116 backend, 61 frontend |
+| 26 | 2026-12-24 | 2026-12-24 | helmet, CORS from env, startup secret check, one-time hashed reset tokens, token version logout, audit with reasons; 181+124 backend, 65 frontend |

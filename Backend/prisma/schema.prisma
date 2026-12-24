@@ -23,6 +23,11 @@ model User {
   subscriptionEnd   DateTime?
 
   createdAt         DateTime @default(now())
+  /// When the password was last reset (information only).
+  passwordChangedAt DateTime?
+  /// Goes up on every password reset. Login tokens carry the version they were
+  /// issued with; an older one is refused, which logs out every device.
+  tokenVersion      Int       @default(0)
 
   savedJobs         SavedJob[]
   appliedJobs       AppliedJob[]
@@ -32,6 +37,7 @@ model User {
   roadmaps          UserRoadmap[]
   stepProgress      StepProgress[]
   payments          Payment[]
+  resetTokens       PasswordResetToken[]
 }
 
 model SavedJob {
@@ -187,6 +193,21 @@ model Payment {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+/// A one-time password reset link (Phase 26). Only a SHA-256 hash of the
+/// token is stored, so a database leak can't be used to reset passwords.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum PaymentStatus {

@@ -23,7 +23,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string }): Promise<AuthenticatedUser | null> {
+  async validate(payload: {
+    sub: string;
+    ver?: number;
+  }): Promise<AuthenticatedUser | null> {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       select: {
@@ -33,6 +36,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         subscriptionStart: true,
         subscriptionEnd: true,
+        tokenVersion: true,
       },
     });
 
@@ -40,6 +44,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       return null;
     }
 
-    return user;
+    // A token from before the last password reset carries an older version.
+    // (Tokens issued before Phase 26 have no version: they count as 0.)
+    const { tokenVersion, ...profile } = user;
+    if ((payload.ver ?? 0) !== tokenVersion) {
+      return null;
+    }
+
+    return profile;
   }
 }

@@ -59,6 +59,7 @@ export class AuthService {
         email: true,
         role: true,
         password: true,
+        tokenVersion: true,
       },
     });
 
@@ -72,11 +73,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // Only the user id and the token version: a token is readable by anyone
+    // who holds it, and the rest is loaded fresh on each request anyway.
     const token = this.jwtService.sign({
       sub: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
+      ver: user.tokenVersion,
     });
 
     return {

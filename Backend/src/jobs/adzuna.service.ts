@@ -63,7 +63,7 @@ export class AdzunaService {
 
     // The city filter found nothing: try the whole country once.
     this.logger.warn(
-      `No results for "${query}" in "${location}" (page ${page}); retrying without location`,
+      `No results in the chosen city (page ${page}); retrying without location`,
     );
     const fallback = await this.fetchPage(query, page);
     return this.toResult(fallback, true);
@@ -110,9 +110,8 @@ export class AdzunaService {
       params.where = location.trim();
     }
 
-    this.logger.debug(
-      `GET ${url} what="${query}" where="${params.where ?? ''}"`,
-    );
+    // What people search for is their data: log that a search ran, not its words.
+    this.logger.debug(`GET ${url}`);
 
     try {
       const response = await axios.get<AdzunaResponse>(url, {

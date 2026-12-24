@@ -7,7 +7,6 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthenticatedUser } from '../auth/authenticated-user';
 import { AtsService, HISTORY_SIZE, jobTitleOf } from './ats.service';
-import { PdfTextService } from './pdf-text.service';
 
 const JOB = 'Looking for a React developer who knows TypeScript and Docker.';
 const pdf = (body = 'rest of the file') => {
@@ -29,10 +28,9 @@ describe('AtsService', () => {
   const extract = jest.fn<Promise<string>, [Buffer]>();
   const create = jest.fn();
   const findMany = jest.fn();
-  const service = new AtsService(
-    { extract } as unknown as PdfTextService,
-    { atsResult: { create, findMany } } as unknown as PrismaService,
-  );
+  const service = new AtsService({ extract }, {
+    atsResult: { create, findMany },
+  } as unknown as PrismaService);
 
   beforeEach(() => {
     extract.mockReset();
