@@ -48,6 +48,6 @@ The test setup refuses to run on any database whose name does not end in `_test`
 | resumes | `GET/POST /resumes`, `GET/PATCH/DELETE /resumes/:id`, `GET /resumes/:id/pdf` (Starter+) | Working (limits: Free 1, Starter 3, Pro unlimited) |
 | ats | `POST /ats/analyze` (multipart: `resume` PDF ≤ 2 MB, `jobDescription`), `GET /ats/results` | Weighted keyword score with synonyms; Pro adds similar-word credit; results saved; Starter+ to analyze |
 | portfolio | `GET/PUT/DELETE /portfolio`, `GET /portfolio/public/:slug` | One public page per user; save is Starter+; public view needs no login and counts views |
-| roadmap | `/roadmap/generate` | Stub, protected by `@RequirePlan('STARTER')` |
+| roadmap | `GET /roadmaps`, `GET /roadmaps/:slug`, `POST/DELETE /roadmaps/:slug/start`, `PUT /roadmaps/:slug/steps/:stepId` | Seeded templates (`npx prisma db seed`); Starter 1 active, Pro unlimited |
 
 **Plans:** `getEffectivePlan()` in `src/common/plans.ts` is the only place that decides a user's plan. A new user gets a 2-day trial that counts as STARTER. Mark a paid route with `@RequirePlan('STARTER')` or `@RequirePlan('PRO')`: no token gives 401, a lower plan gives 403.

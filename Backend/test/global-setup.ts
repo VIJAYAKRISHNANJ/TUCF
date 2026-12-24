@@ -9,8 +9,8 @@ import { assertTestDatabase } from './test-db';
  * Runs once before all e2e tests:
  *  1. loads .env.test (the tucf_test database),
  *  2. refuses to continue unless the database name ends in "_test",
- *  3. applies all migrations,
- *  4. empties every table, so each run starts from a clean database.
+ *  3. applies all migrations and the seed (roadmap templates),
+ *  4. empties the user tables, so each run starts from a clean database.
  */
 export default async function globalSetup() {
   const root = join(__dirname, '..');
@@ -26,6 +26,11 @@ export default async function globalSetup() {
   assertTestDatabase(url);
 
   execSync('npx prisma migrate deploy', {
+    cwd: root,
+    env: { ...process.env, DATABASE_URL: url },
+    stdio: 'ignore',
+  });
+  execSync('npx prisma db seed', {
     cwd: root,
     env: { ...process.env, DATABASE_URL: url },
     stdio: 'ignore',

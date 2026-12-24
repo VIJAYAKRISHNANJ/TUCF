@@ -7,6 +7,8 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    // npx prisma db seed: roadmap templates (Phase 24). Safe to run again.
+    seed: "ts-node --transpile-only prisma/seed.ts",
   },
   datasource: {
     url: process.env["DATABASE_URL"],

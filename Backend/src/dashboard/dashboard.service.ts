@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthenticatedUser } from '../auth/authenticated-user';
 import { getEffectivePlan } from '../common/plans';
+import { RoadmapService } from '../roadmap/roadmap.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,13 +27,16 @@ export type DashboardData = {
   atsScore: number | null;
   /** Views of the public portfolio page; 0 when there is none. */
   portfolioViews: number;
-  // Filled in by Phase 24 (roadmaps).
+  /** Done steps / all steps over the started roadmaps, 0 to 100. */
   roadmapProgress: number;
 };
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly roadmaps: RoadmapService,
+  ) {}
 
   async getDashboard(
     user: AuthenticatedUser,
@@ -81,6 +85,8 @@ export class DashboardService {
       take: 3,
     });
 
+    const roadmapProgress = await this.roadmaps.overallProgress(userId);
+
     const { plan, isTrial } = getEffectivePlan(user, now);
     const end = user.subscriptionEnd
       ? new Date(user.subscriptionEnd).getTime()
@@ -105,7 +111,7 @@ export class DashboardService {
       recentApplications: recent,
       atsScore: latestAts?.score ?? null,
       portfolioViews: portfolio?.views ?? 0,
-      roadmapProgress: 0,
+      roadmapProgress,
     };
   }
 }

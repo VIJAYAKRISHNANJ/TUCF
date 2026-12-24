@@ -29,6 +29,8 @@ model User {
   resumes           Resume[]
   atsResults        AtsResult[]
   portfolio         Portfolio?
+  roadmaps          UserRoadmap[]
+  stepProgress      StepProgress[]
 }
 
 model SavedJob {
@@ -114,6 +116,53 @@ model Portfolio {
   updatedAt   DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A career roadmap template, such as Frontend Developer (Phase 24).
+/// Templates come from prisma/seed.ts, not from users.
+model Roadmap {
+  id          String        @id @default(uuid())
+  slug        String        @unique
+  title       String
+  description String
+  steps       RoadmapStep[]
+  enrollments UserRoadmap[]
+}
+
+/// One step of a roadmap, in order (one-to-many: a roadmap has many steps).
+model RoadmapStep {
+  id          String         @id @default(uuid())
+  roadmapId   String
+  position    Int
+  title       String
+  description String
+  roadmap     Roadmap        @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  progress    StepProgress[]
+
+  @@unique([roadmapId, position])
+}
+
+/// A roadmap a user has started (counts toward the plan's active limit).
+model UserRoadmap {
+  id        String   @id @default(uuid())
+  userId    String
+  roadmapId String
+  startedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap   Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roadmapId])
+}
+
+/// A step a user has ticked off. The pair is the key: a step is done once.
+model StepProgress {
+  userId String
+  stepId String
+  doneAt DateTime    @default(now())
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  step   RoadmapStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@id([userId, stepId])
 }
 
 enum Role {

@@ -100,6 +100,12 @@ export function DashboardPage() {
             icon={<User size={16} aria-hidden />}
             to="/portfolio"
           />
+          <StatCard
+            label="Roadmap progress"
+            value={`${data.roadmapProgress}%`}
+            icon={<Map size={16} aria-hidden />}
+            to="/roadmaps"
+          />
         </div>
       )}
 

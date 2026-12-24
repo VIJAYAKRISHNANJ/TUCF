@@ -8,7 +8,6 @@ import { JobsPage } from './pages/JobsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyJobsPage } from './pages/MyJobsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { PortfolioEditorPage } from './pages/PortfolioEditorPage';
 import { PricingPage } from './pages/PricingPage';
 import { PublicPortfolioPage } from './pages/PublicPortfolioPage';
@@ -16,6 +15,8 @@ import { FeatureGate } from './plans/FeatureGate';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResumeEditorPage } from './pages/ResumeEditorPage';
 import { ResumesPage } from './pages/ResumesPage';
+import { RoadmapPage } from './pages/RoadmapPage';
+import { RoadmapsPage } from './pages/RoadmapsPage';
 
 export default function App() {
   return (
@@ -68,7 +69,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {/* Paid tools: built in later phases; locked for Free users today. */}
+        {/* Paid tools: locked for Free users (the server checks too). */}
         <Route
           path="ats"
           element={
@@ -94,7 +95,17 @@ export default function App() {
           element={
             <ProtectedRoute>
               <FeatureGate feature="roadmaps">
-                <PlaceholderPage title="Career roadmaps" phase={24} />
+                <RoadmapsPage />
+              </FeatureGate>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="roadmaps/:slug"
+          element={
+            <ProtectedRoute>
+              <FeatureGate feature="roadmaps">
+                <RoadmapPage />
               </FeatureGate>
             </ProtectedRoute>
           }

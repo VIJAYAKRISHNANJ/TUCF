@@ -20,7 +20,7 @@ describe('Plans and guards (e2e)', () => {
   const paidRoutes = [
     'POST /ats/analyze',
     'PUT /portfolio',
-    'POST /roadmap/generate',
+    'POST /roadmaps/frontend-developer/start',
   ];
 
   beforeAll(async () => {

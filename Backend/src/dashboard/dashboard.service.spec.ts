@@ -1,6 +1,7 @@
 import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthenticatedUser } from '../auth/authenticated-user';
+import type { RoadmapService } from '../roadmap/roadmap.service';
 import { DashboardService } from './dashboard.service';
 
 describe('DashboardService', () => {
@@ -27,7 +28,12 @@ describe('DashboardService', () => {
       $transaction: jest.fn().mockResolvedValue(results),
     };
     return {
-      service: new DashboardService(prisma as unknown as PrismaService),
+      service: new DashboardService(
+        prisma as unknown as PrismaService,
+        {
+          overallProgress: jest.fn().mockResolvedValue(30),
+        } as unknown as RoadmapService,
+      ),
       prisma,
     };
   }
@@ -62,7 +68,7 @@ describe('DashboardService', () => {
       recentApplications: recent,
       atsScore: 72,
       portfolioViews: 9,
-      roadmapProgress: 0,
+      roadmapProgress: 30,
     });
   });
 

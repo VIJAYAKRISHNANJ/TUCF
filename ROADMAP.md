@@ -220,12 +220,13 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] Duplicate slugs are rejected (e2e 409; the owner can save again with the same slug)
   - [x] Backend 132 unit + 97 e2e, frontend 55 tests
 
-### Phase 24 — Career roadmap `[ ]`
-- **Build:** `Roadmap` and `RoadmapStep` models, a few starter templates (for example Frontend Dev and Data Analyst), and the ability to tick steps off. Progress % feeds the dashboard.
-- **Learn:** one-to-many relations, seeding data (`prisma db seed`).
+### Phase 24 — Career roadmap `[x]`
+- **Build:** `Roadmap` → `RoadmapStep` (one-to-many), `UserRoadmap`, `StepProgress` (composite key) + migration `20261224150000_add_roadmaps`. Idempotent seed (`npx prisma db seed`, `prisma/seed-roadmaps.ts`): Frontend Developer, Data Analyst, Backend Developer, 10 steps each; e2e setup seeds the test DB. `/roadmaps` API: list, detail, start (Starter 1 active, Pro unlimited), stop, tick/un-tick. Dashboard `roadmapProgress` = done ÷ all steps of started roadmaps. Frontend list and checklist pages with optimistic ticks; placeholder page removed; Vitest timeout 15 s.
+- **Learn:** one-to-many relations, seeding data (`prisma db seed`). Questions are in `notes/phase-24.md`.
 - **Test:**
-  - [ ] Seeding creates the templates
-  - [ ] Ticking 3 of 10 steps shows 30% on the dashboard
+  - [x] Seeding creates the templates (e2e checks the count; running the seed twice changes nothing)
+  - [x] Ticking 3 of 10 steps shows 30% on the dashboard (e2e; in the browser: started Frontend Developer, ticked 3, dashboard showed 30%)
+  - [x] Starter limit 403, Pro unlimited, 409 before start, foreign step 404; backend 147 unit + 106 e2e, frontend 59
 
 ## Part F — Production
 
@@ -305,3 +306,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 21 | 2026-12-24 | 2026-12-24 | POST /ats/analyze: PDF upload (2 MB, PDF only, byte check), pdf-parse, keyword score; 104 unit + 81 e2e |
 | 22 | 2026-12-24 | 2026-12-24 | ATS page (gauge, chips, history); results saved, latest on dashboard; synonyms, weights, Pro trigram-cosine matching; pdf-parse → pdfjs-dist; 120+85 backend, 49 frontend |
 | 23 | 2026-12-24 | 2026-12-24 | Portfolio model + API, public /p/:slug with view counter and meta tags, editor; 409 on taken slug; 132+97 backend, 55 frontend |
+| 24 | 2026-12-24 | 2026-12-24 | Roadmap models + seed (3 templates × 10 steps), start/tick API with plan limits, checklist UI, dashboard 30% check; 147+106 backend, 59 frontend |

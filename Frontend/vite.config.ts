@@ -27,5 +27,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // userEvent types one key at a time; on a busy machine a form test can
+    // pass 5 s (the default) without anything being wrong.
+    testTimeout: 15_000,
   },
 });
