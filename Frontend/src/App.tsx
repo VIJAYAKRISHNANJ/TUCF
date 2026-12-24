@@ -9,7 +9,9 @@ import { LoginPage } from './pages/LoginPage';
 import { MyJobsPage } from './pages/MyJobsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { PortfolioEditorPage } from './pages/PortfolioEditorPage';
 import { PricingPage } from './pages/PricingPage';
+import { PublicPortfolioPage } from './pages/PublicPortfolioPage';
 import { FeatureGate } from './plans/FeatureGate';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResumeEditorPage } from './pages/ResumeEditorPage';
@@ -48,6 +50,8 @@ export default function App() {
           }
         />
         <Route path="pricing" element={<PricingPage />} />
+        {/* Public: no login (FRD PORT-02). */}
+        <Route path="p/:slug" element={<PublicPortfolioPage />} />
         <Route
           path="resumes"
           element={
@@ -80,7 +84,7 @@ export default function App() {
           element={
             <ProtectedRoute>
               <FeatureGate feature="portfolio">
-                <PlaceholderPage title="Portfolio" phase={23} />
+                <PortfolioEditorPage />
               </FeatureGate>
             </ProtectedRoute>
           }

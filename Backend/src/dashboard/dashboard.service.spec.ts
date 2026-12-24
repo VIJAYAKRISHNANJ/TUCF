@@ -23,6 +23,7 @@ describe('DashboardService', () => {
         findMany: jest.fn(),
       },
       atsResult: { findFirst: jest.fn() },
+      portfolio: { findUnique: jest.fn() },
       $transaction: jest.fn().mockResolvedValue(results),
     };
     return {
@@ -37,7 +38,7 @@ describe('DashboardService', () => {
       { jobId: 'j1', title: 'A', company: 'Acme', appliedAt: now },
     ];
     const { service } = serviceWith(
-      [4, 2, 1, recent, { score: 72 }],
+      [4, 2, 1, recent, { score: 72 }, { views: 9 }],
       [
         { company: 'Acme', _count: { _all: 1 } },
         { company: 'Beta', _count: { _all: 1 } },
@@ -60,13 +61,13 @@ describe('DashboardService', () => {
       ],
       recentApplications: recent,
       atsScore: 72,
-      portfolioViews: 0,
+      portfolioViews: 9,
       roadmapProgress: 0,
     });
   });
 
   it('counts only this user, and "last 7 days" from now', async () => {
-    const { service, prisma } = serviceWith([0, 0, 0, [], null]);
+    const { service, prisma } = serviceWith([0, 0, 0, [], null, null]);
     await service.getDashboard(user, now);
 
     expect(prisma.savedJob.count).toHaveBeenCalledWith({
@@ -81,7 +82,7 @@ describe('DashboardService', () => {
   });
 
   it('shows 0 days left once the plan has ended', async () => {
-    const { service } = serviceWith([0, 0, 0, [], null]);
+    const { service } = serviceWith([0, 0, 0, [], null, null]);
     const data = await service.getDashboard(
       { ...user, subscriptionEnd: new Date('2026-12-01T00:00:00Z') },
       now,

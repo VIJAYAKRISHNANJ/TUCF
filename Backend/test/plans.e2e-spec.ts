@@ -16,10 +16,11 @@ describe('Plans and guards (e2e)', () => {
   const stamp = Date.now();
   const password = 'testpass123';
 
+  // 'METHOD /path' of every paid route.
   const paidRoutes = [
-    '/ats/analyze',
-    '/portfolio/generate',
-    '/roadmap/generate',
+    'POST /ats/analyze',
+    'PUT /portfolio',
+    'POST /roadmap/generate',
   ];
 
   beforeAll(async () => {
@@ -53,10 +54,18 @@ describe('Plans and guards (e2e)', () => {
 
   // The plan guard let the request through: whatever the route answers next
   // (an empty request is a 400 for some), it is not 401 or 403.
+  function call(route: string) {
+    const [method, path] = route.split(' ');
+    const agent = http();
+    return method === 'PUT'
+      ? agent.put(path)
+      : method === 'GET'
+        ? agent.get(path)
+        : agent.post(path);
+  }
+
   async function expectOpen(route: string, token: string) {
-    const res = await http()
-      .post(route)
-      .set('Authorization', `Bearer ${token}`);
+    const res = await call(route).set('Authorization', `Bearer ${token}`);
     expect([401, 403]).not.toContain(res.status);
   }
 
@@ -113,10 +122,7 @@ describe('Plans and guards (e2e)', () => {
     });
 
     it.each(paidRoutes)('is refused %s (403)', async (route) => {
-      await http()
-        .post(route)
-        .set('Authorization', `Bearer ${token}`)
-        .expect(403);
+      await call(route).set('Authorization', `Bearer ${token}`).expect(403);
     });
 
     it('gets the paid routes back after upgrading to STARTER', async () => {
@@ -125,11 +131,11 @@ describe('Plans and guards (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .send({ plan: 'starter' })
         .expect(201);
-      await expectOpen('/ats/analyze', token);
+      await expectOpen('POST /ats/analyze', token);
     });
   });
 
   it.each(paidRoutes)('refuses %s without a token (401)', async (route) => {
-    await http().post(route).expect(401);
+    await call(route).expect(401);
   });
 });

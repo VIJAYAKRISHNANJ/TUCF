@@ -211,13 +211,14 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
   - [x] The dashboard shows the latest ATS score (e2e; in the browser: uploaded a PDF, scored 50, dashboard showed 50)
   - [x] 30-PDF regression test for the parser; 6 AtsPage tests; backend 120 unit + 85 e2e, frontend 49
 
-### Phase 23 — Portfolio `[ ]`
-- **Build:** A `Portfolio` model (slug, bio, projects, links) with an editor, a public page at `/p/:slug` that needs no login, and a view counter.
-- **Learn:** public vs private routes, unique slugs, SEO basics (title and meta tags).
+### Phase 23 — Portfolio `[x]`
+- **Build:** `Portfolio` model (unique userId and slug, headline, bio, JSON projects and links, views) + migration `20261224120000_add_portfolio`. `GET/PUT/DELETE /portfolio` (save is Starter+), public `GET /portfolio/public/:slug` (no login, public fields only, atomic view increment, 404 while the owner is on Free). Slug rules (3–40, a-z 0-9 single hyphens, reserved words), taken slug 409 via the unique index, http(s)-only links. Frontend: `/portfolio` editor and public `/p/:slug` page with title and meta description (`usePageMeta`), safe links, StrictMode-safe view count. Dashboard shows portfolio views.
+- **Learn:** public vs private routes, unique slugs, SEO basics (title and meta tags). Questions are in `notes/phase-23.md`.
 - **Test:**
-  - [ ] The public page loads in a logged-out browser
-  - [ ] The view count goes up and appears on the dashboard
-  - [ ] Duplicate slugs are rejected
+  - [x] The public page loads in a logged-out browser (browser: logged out, opened `/p/ui-check`, title "UI Check — Portfolio"; 1 view recorded)
+  - [x] The view count goes up and appears on the dashboard (e2e: 3 views → dashboard 3; 5 views at once all counted)
+  - [x] Duplicate slugs are rejected (e2e 409; the owner can save again with the same slug)
+  - [x] Backend 132 unit + 97 e2e, frontend 55 tests
 
 ### Phase 24 — Career roadmap `[ ]`
 - **Build:** `Roadmap` and `RoadmapStep` models, a few starter templates (for example Frontend Dev and Data Analyst), and the ability to tick steps off. Progress % feeds the dashboard.
@@ -303,3 +304,4 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done
 | 20 | 2026-12-23 | 2026-12-23 | PDF export with pdfkit, streamed, Starter+ only; Download PDF button; 84+73 backend, 43 frontend tests |
 | 21 | 2026-12-24 | 2026-12-24 | POST /ats/analyze: PDF upload (2 MB, PDF only, byte check), pdf-parse, keyword score; 104 unit + 81 e2e |
 | 22 | 2026-12-24 | 2026-12-24 | ATS page (gauge, chips, history); results saved, latest on dashboard; synonyms, weights, Pro trigram-cosine matching; pdf-parse → pdfjs-dist; 120+85 backend, 49 frontend |
+| 23 | 2026-12-24 | 2026-12-24 | Portfolio model + API, public /p/:slug with view counter and meta tags, editor; 409 on taken slug; 132+97 backend, 55 frontend |

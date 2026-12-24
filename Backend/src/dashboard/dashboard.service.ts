@@ -24,8 +24,9 @@ export type DashboardData = {
   }[];
   /** Score of the latest ATS analysis; null before the first one. */
   atsScore: number | null;
-  // Filled in by later phases (portfolio 23, roadmaps 24).
+  /** Views of the public portfolio page; 0 when there is none. */
   portfolioViews: number;
+  // Filled in by Phase 24 (roadmaps).
   roadmapProgress: number;
 };
 
@@ -41,25 +42,35 @@ export class DashboardService {
     const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
 
     // The simple queries run in one transaction (one consistent snapshot).
-    const [jobsSaved, jobsApplied, appliedLast7Days, recent, latestAts] =
-      await this.prisma.$transaction([
-        this.prisma.savedJob.count({ where: { userId } }),
-        this.prisma.appliedJob.count({ where: { userId } }),
-        this.prisma.appliedJob.count({
-          where: { userId, appliedAt: { gte: weekAgo } },
-        }),
-        this.prisma.appliedJob.findMany({
-          where: { userId },
-          orderBy: { appliedAt: 'desc' },
-          take: 5,
-          select: { jobId: true, title: true, company: true, appliedAt: true },
-        }),
-        this.prisma.atsResult.findFirst({
-          where: { userId },
-          orderBy: { createdAt: 'desc' },
-          select: { score: true },
-        }),
-      ]);
+    const [
+      jobsSaved,
+      jobsApplied,
+      appliedLast7Days,
+      recent,
+      latestAts,
+      portfolio,
+    ] = await this.prisma.$transaction([
+      this.prisma.savedJob.count({ where: { userId } }),
+      this.prisma.appliedJob.count({ where: { userId } }),
+      this.prisma.appliedJob.count({
+        where: { userId, appliedAt: { gte: weekAgo } },
+      }),
+      this.prisma.appliedJob.findMany({
+        where: { userId },
+        orderBy: { appliedAt: 'desc' },
+        take: 5,
+        select: { jobId: true, title: true, company: true, appliedAt: true },
+      }),
+      this.prisma.atsResult.findFirst({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        select: { score: true },
+      }),
+      this.prisma.portfolio.findUnique({
+        where: { userId },
+        select: { views: true },
+      }),
+    ]);
 
     // groupBy runs on its own: Prisma keeps its result type that way.
     const byCompany = await this.prisma.appliedJob.groupBy({
@@ -93,7 +104,7 @@ export class DashboardService {
       })),
       recentApplications: recent,
       atsScore: latestAts?.score ?? null,
-      portfolioViews: 0,
+      portfolioViews: portfolio?.views ?? 0,
       roadmapProgress: 0,
     };
   }

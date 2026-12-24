@@ -94,6 +94,12 @@ export function DashboardPage() {
             icon={<Sparkles size={16} aria-hidden />}
             to="/ats"
           />
+          <StatCard
+            label="Portfolio views"
+            value={data.portfolioViews}
+            icon={<User size={16} aria-hidden />}
+            to="/portfolio"
+          />
         </div>
       )}
 

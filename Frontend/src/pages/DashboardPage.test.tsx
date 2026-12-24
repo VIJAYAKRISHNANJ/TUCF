@@ -20,7 +20,7 @@ function data(overrides: Partial<DashboardData> = {}): DashboardData {
     topCompanies: [{ company: 'Acme', applications: 2 }],
     recentApplications: [{ jobId: 'j1', title: 'React Developer', company: 'Acme', appliedAt: '2026-12-22T10:00:00Z' }],
     atsScore: 72,
-    portfolioViews: 0,
+    portfolioViews: 9,
     roadmapProgress: 0,
     ...overrides,
   };
@@ -52,6 +52,7 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: /Applied 2/ })).toHaveAttribute('href', '/applied');
     expect(screen.getByText('React Developer')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Latest ATS score 72/ })).toHaveAttribute('href', '/ats');
+    expect(screen.getByRole('link', { name: /Portfolio views 9/ })).toHaveAttribute('href', '/portfolio');
   });
 
   it('gives a Free user the basic counts, and locks the paid tools', async () => {
